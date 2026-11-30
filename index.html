@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منصة مبادرة «بوصلة الانضباط» — 1448هـ</title>
+  <title>بوصلة الانضباط — الفصل الدراسي الأول 1448هـ</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,549 +15,346 @@
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['Cairo', 'sans-serif'],
-          },
+          fontFamily: { sans: ['Cairo', 'sans-serif'] },
           colors: {
-            emeraldRoyal: {
+            royal: {
               950: '#022c22',
               900: '#064e3b',
               800: '#065f46',
               700: '#047857',
               600: '#059669',
-              50: '#ecfdf5',
+              100: '#d1fae5',
+              50: '#ecfdf5'
             },
-            royalGold: {
-              600: '#b45309',
+            gold: {
               500: '#d97706',
-              400: '#f59e0b',
-              300: '#fbbf24',
+              400: '#fbbf24',
+              300: '#fcd34d',
               100: '#fef3c7',
-              50: '#fffbeb',
+              50: '#fffbeb'
             }
+          },
+          keyframes: {
+            floatSlow: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-6px)' }
+            },
+            fadeUp: {
+              '0%': { opacity: '0', transform: 'translateY(12px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' }
+            },
+            shimmer: {
+              '0%': { backgroundPosition: '-200% 0' },
+              '100%': { backgroundPosition: '200% 0' }
+            },
+            pulseGold: {
+              '0%, 100%': { boxShadow: '0 0 0 0 rgba(251, 191, 36, 0.35)' },
+              '50%': { boxShadow: '0 0 22px 4px rgba(251, 191, 36, 0.25)' }
+            }
+          },
+          animation: {
+            floatSlow: 'floatSlow 4s ease-in-out infinite',
+            fadeUp: 'fadeUp 0.45s ease-out both',
+            shimmer: 'shimmer 3s linear infinite',
+            pulseGold: 'pulseGold 3s ease-in-out infinite'
           }
         }
       }
-    };
+    }
   </script>
   <style>
     body {
       font-family: 'Cairo', sans-serif;
-      background-color: #f8faf9;
-      color: #064e3b;
+      background: linear-gradient(160deg, #f4fbf8 0%, #eef7f2 45%, #fbf8ef 100%);
+      color: #0f172a;
+      min-height: 100vh;
     }
-
-    /* تنسيق الطباعة الرسمي A4 */
-    @media print {
-      @page {
-        size: A4 portrait;
-        margin: 10mm;
-      }
-      body {
-        background: #ffffff !important;
-        color: #000000 !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-      .no-print {
-        display: none !important;
-      }
-      .print-only {
-        display: block !important;
-      }
-      .print-container {
-        box-shadow: none !important;
-        border: none !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        width: 100% !important;
-        max-width: 100% !important;
-      }
-      table {
-        page-break-inside: auto;
-      }
-      tr {
-        page-break-inside: avoid;
-        page-break-after: auto;
-      }
-      thead {
-        display: table-header-group;
-      }
-    }
-
     .glass-card {
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(6, 78, 59, 0.12);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(6, 95, 70, 0.14);
+      box-shadow: 0 10px 30px -10px rgba(6, 78, 59, 0.12);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
     }
-
-    .gold-gradient {
-      background: linear-gradient(135deg, #b45309 0%, #d97706 50%, #f59e0b 100%);
+    .glass-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 36px -12px rgba(6, 78, 59, 0.18);
+      border-color: rgba(217, 119, 6, 0.38);
     }
-
-    .emerald-gradient {
-      background: linear-gradient(135deg, #022c22 0%, #064e3b 60%, #047857 100%);
+    .shimmer-bar {
+      background: linear-gradient(90deg, #059669 0%, #fbbf24 50%, #059669 100%);
+      background-size: 200% 100%;
+      animation: shimmer 3.5s linear infinite;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .glass-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; transform: none !important; }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="antialiased selection:bg-gold-300 selection:text-royal-950">
 
-  <!-- شريط التنبيهات المخصص (بديل alert) -->
-  <div id="toastBox" class="no-print fixed bottom-5 left-5 z-50 hidden transform transition-all duration-300">
-    <div class="emerald-gradient text-white px-5 py-3.5 rounded-2xl shadow-2xl border-r-4 border-amber-400 flex items-center gap-3 max-w-md">
-      <span id="toastIcon" class="text-xl">✨</span>
-      <div>
-        <p id="toastTitle" class="font-bold text-sm text-amber-300">إشعار النظام</p>
-        <p id="toastMsg" class="text-xs text-emerald-50 mt-0.5"></p>
+  <!-- Read-Only Banner -->
+  <div id="readOnlyBanner" class="hidden bg-amber-900 text-amber-50 px-4 py-2.5 text-center text-sm font-bold shadow no-print">
+    🔒 وضع العرض والاطلاع فقط (رابط مشاركة مقفل) — البيانات محمية ولا يمكن تعديلها من هذا الرابط.
+  </div>
+
+  <!-- Header -->
+  <header class="bg-gradient-to-l from-royal-950 via-royal-900 to-royal-800 text-white border-b-4 border-gold-400 shadow-xl relative overflow-hidden no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 relative z-10">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-gold-300 via-gold-400 to-gold-500 text-royal-950 flex items-center justify-center shadow-lg border-2 border-gold-100 animate-floatSlow shrink-0">
+            <span class="text-3xl">🧭</span>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-gold-300 mb-1">
+              <span>المملكة العربية السعودية • وزارة التعليم</span>
+              <span>•</span>
+              <span>إدارة التعليم بمحافظة الأحساء</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+              منصة مبادرة <span class="text-gold-300">«بوصلة الانضباط»</span>
+            </h1>
+            <p class="text-emerald-100/90 text-xs sm:text-sm font-semibold mt-0.5">
+              الفصل الدراسي الأول 1448هـ — رصد المواظبة والسلوك وتتويج أبطال المراحل
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="bg-royal-950/70 p-1 rounded-xl border border-gold-400/30 flex items-center gap-1">
+            <button id="btnSchoolHofuf" onclick="switchSchool('hofuf12')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-gold-400 text-royal-950 shadow">
+              المتوسطة الثانية عشرة بالهفوف (15 فصلاً)
+            </button>
+            <button id="btnSchoolHajer" onclick="switchSchool('hajer1')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-emerald-100 hover:bg-royal-800/70">
+              متوسطة هجر الأولى (5 فصول)
+            </button>
+          </div>
+
+          <button onclick="openShareModal()" class="px-3.5 py-2.5 rounded-xl bg-gold-400 hover:bg-gold-300 text-royal-950 font-extrabold text-xs sm:text-sm shadow-md transition flex items-center gap-1.5">
+            <span>🔗</span>
+            <span>مشاركة رابط للقراءة فقط</span>
+          </button>
+        </div>
       </div>
+
+      <nav id="mainNav" class="mt-5 flex flex-wrap items-center gap-2 border-t border-emerald-700/60 pt-4">
+        <button id="tab-home" onclick="switchPage('home')" class="nav-tab px-4 py-2.5 rounded-xl text-sm font-extrabold bg-white text-royal-900 shadow transition">
+          🏠 الرئيسية والأبطال
+        </button>
+        <button id="tab-upload" onclick="switchPage('upload')" class="nav-tab px-4 py-2.5 rounded-xl text-sm font-bold text-emerald-100 hover:bg-royal-800/80 transition">
+          📥 تحميل البيانات وإدارتها
+        </button>
+        <button id="tab-compare" onclick="switchPage('compare')" class="nav-tab px-4 py-2.5 rounded-xl text-sm font-bold text-emerald-100 hover:bg-royal-800/80 transition">
+          📊 المقارنة والإحصائيات التفاعلية
+        </button>
+        <button id="tab-reports" onclick="switchPage('reports')" class="nav-tab px-4 py-2.5 rounded-xl text-sm font-bold text-emerald-100 hover:bg-royal-800/80 transition">
+          🖨️ التقارير التفصيلية والطباعة
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Live Achievement Ticker Strip -->
+  <div id="tickerBar" class="bg-gold-50 border-b border-gold-300/70 px-4 py-2.5 text-royal-950 text-xs sm:text-sm font-bold shadow-sm no-print">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div id="tickerContent" class="flex flex-wrap items-center gap-3"></div>
+      <button onclick="celebrateChampions()" class="self-start sm:self-auto px-3 py-1 rounded-lg bg-royal-800 hover:bg-royal-900 text-gold-300 text-xs font-extrabold shadow transition">
+        🎉 احتفال وتكريم الأبطال
+      </button>
     </div>
   </div>
 
-  <!-- الترويسة العليا للمنصة (تختفي عند الطباعة) -->
-  <header class="no-print emerald-gradient text-white shadow-xl border-b-4 border-amber-400 sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-      <div class="flex items-center gap-3.5">
-        <div class="w-12 h-12 rounded-2xl gold-gradient flex items-center justify-center shadow-lg border border-amber-200 shrink-0">
-          <svg class="w-7 h-7 text-emerald-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="10"></circle>
-            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor"></polygon>
-          </svg>
-        </div>
-        <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-xs font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40 px-2.5 py-0.5 rounded-full">وزارة التعليم • تعليم الأحساء</span>
-            <span id="lockBadge" class="hidden text-xs font-bold bg-rose-500/20 text-rose-200 border border-rose-400/40 px-2.5 py-0.5 rounded-full">🔒 وضع العرض المقفول للقراءة فقط</span>
-          </div>
-          <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white mt-0.5">
-            منصة مبادرة <span class="text-amber-300">«بوصلة الانضباط»</span> — 1448هـ
-          </h1>
-        </div>
-      </div>
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-      <!-- محدد المدرسة وأزرار المشاركة -->
-      <div class="flex flex-wrap items-center gap-2.5">
-        <div class="bg-emerald-950/70 p-1 rounded-xl border border-emerald-700/60 flex items-center">
-          <button onclick="selectSchool('hofuf12')" id="btn-school-hofuf12" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-400 text-emerald-950 shadow">
-            المتوسطة 12 بالهفوف (15 فصلاً)
-          </button>
-          <button onclick="selectSchool('hajer1')" id="btn-school-hajer1" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-emerald-100 hover:text-white">
-            متوسطة هجر الأولى (5 فصول)
-          </button>
-        </div>
-
-        <button onclick="copyReadOnlyLink()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-amber-200 border border-amber-300/30 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
-          <span>🔗</span>
-          <span>نسخ رابط العرض المقفول</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- شريط التبويبات -->
-    <nav class="bg-emerald-950/60 border-t border-emerald-800/80">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-2 overflow-x-auto py-2">
-        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-emerald-700 text-white shadow-sm whitespace-nowrap transition">
-          📊 لوحة المؤشرات وأبطال الانضباط
-        </button>
-        <button onclick="switchTab('reports')" id="tab-reports" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold text-emerald-200 hover:bg-emerald-900/70 whitespace-nowrap transition">
-          🖨️ التقارير التفصيلية والطباعة الرسمية
-        </button>
-        <button onclick="switchTab('arena')" id="tab-arena" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold text-emerald-200 hover:bg-emerald-900/70 whitespace-nowrap transition">
-          ⚔️ حلبة المقارنة بين الأشهر
-        </button>
-        <button onclick="switchTab('noor')" id="tab-noor" class="tab-btn edit-only px-4 py-2 rounded-xl text-sm font-bold text-emerald-200 hover:bg-emerald-900/70 whitespace-nowrap transition">
-          📥 استيراد وتحديث بيانات نظام نور
-        </button>
-      </div>
-    </nav>
-  </header>
-
-  <!-- المحتوى الرئيسي -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-
-    <!-- ========================================================= -->
-    <!-- القسم 1: لوحة المؤشرات وأبطال الانضباط -->
-    <!-- ========================================================= -->
-    <section id="view-dashboard" class="space-y-6">
-      <!-- بطاقة الترحيب وفريق الإشراف والفلتر الشهري -->
-      <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-md border-r-8 border-amber-500 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <!-- PAGE 1: HOME -->
+    <section id="page-home" class="page-section space-y-6 animate-fadeUp">
+      <div class="glass-card rounded-2xl p-5 border-r-4 border-r-gold-500">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs font-extrabold text-amber-700 bg-amber-100 px-3 py-1 rounded-full">الفصل الدراسي الأول 1448هـ</span>
-              <span class="text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">إشراف مديرة المدرسة: <span id="dashPrincipalBadge">أ. هيفاء الحبيل</span></span>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-royal-50 text-royal-800 text-xs font-extrabold border border-royal-200 mb-2">
+              <span>✨</span>
+              <span>فكرة وإعداد: وكيلة شؤون الطالبات / أ. أريج العتيبي</span>
             </div>
-            <h2 id="dashSchoolTitle" class="text-xl sm:text-2xl font-black text-emerald-950 mt-2">المتوسطة الثانية عشرة بالهفوف</h2>
+            <h2 id="homeSchoolTitle" class="text-xl sm:text-2xl font-black text-royal-900">
+              المتوسطة الثانية عشرة بالهفوف
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 font-semibold mt-0.5">
+              إشراف عام: مديرة المدرسة / أ. هيفاء الحبيل — نظام التقييم الأسبوعي (25 مواظبة + 25 سلوك = 50 نقطة، واليومي من 10)
+            </p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2.5">
-            <label class="text-sm font-bold text-emerald-900">الشهر الدراسي:</label>
-            <select id="dashMonthSelect" onchange="syncMonthSelection(this.value)" class="bg-emerald-50 border-2 border-emerald-700 text-emerald-950 font-bold text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
-              <option value="3">شهر 3 — ربيع الأول 1448هـ (مرصود)</option>
-              <option value="4">شهر 4 — ربيع الآخر 1448هـ (مرصود)</option>
-              <option value="5">شهر 5 — جمادى الأولى 1448هـ (مرصود)</option>
-              <option value="6" selected>شهر 6 — جمادى الآخرة 1448هـ (مرصود)</option>
-              <option value="7">شهر 7 — رجب 1448هـ (لم يُرصد بعد)</option>
-              <option value="all">التقرير التراكمي للفصل الأول (الأشهر 3 - 6)</option>
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="homeMonthSelect" class="text-xs font-extrabold text-royal-900">الشهر المعروض:</label>
+            <select id="homeMonthSelect" onchange="renderHomePage()" class="px-3.5 py-2 rounded-xl border border-royal-300 bg-white text-sm font-bold text-royal-900">
+              <option value="3">شهر 3 (ربيع الأول)</option>
+              <option value="4">شهر 4 (ربيع الآخر)</option>
+              <option value="5">شهر 5 (جمادى الأولى)</option>
+              <option value="6" selected>شهر 6 (جمادى الآخرة)</option>
+              <option value="7">شهر 7 (رجب)</option>
             </select>
-            <button onclick="triggerRoyalCelebration()" class="px-4 py-2.5 rounded-xl gold-gradient text-emerald-950 font-black text-xs sm:text-sm shadow hover:opacity-95 transition flex items-center gap-1.5 cursor-pointer">
-              <span>🎉</span>
-              <span>احتفال الأبطال</span>
-            </button>
           </div>
         </div>
 
-        <!-- بطاقة فريق العمل والإشراف: اسم الوكيلة بارز في الأعلى وفوق أسماء المراقبات -->
-        <div class="bg-gradient-to-l from-emerald-950 via-emerald-900 to-emerald-800 text-white rounded-2xl p-4 sm:p-5 border-b-4 border-amber-400 shadow-inner">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-emerald-700/80">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl gold-gradient text-emerald-950 flex items-center justify-center font-black text-lg shadow shrink-0">
-                👑
-              </div>
-              <div>
-                <span class="text-[11px] font-bold text-amber-300 block tracking-wide">مبادرة «بوصلة الانضباط»</span>
-                <p class="text-base sm:text-lg font-black text-white">فكرة وإعداد: <span class="text-amber-300">وكيلة شؤون الطالبات / أ. أريج العتيبي</span></p>
-              </div>
-            </div>
-            <span class="text-[11px] font-bold bg-white/10 text-emerald-100 border border-emerald-500/40 px-3 py-1 rounded-full self-start sm:self-center">
-              فريق المتابعة والرصد اليومي
-            </span>
-          </div>
-
-          <div class="pt-3">
-            <p class="text-xs font-bold text-amber-200 mb-2">فريق المراقبات المعتمد بالمدرسة:</p>
-            <div id="dashMonitorsBadges" class="flex flex-wrap items-center gap-2">
-              <!-- تُملأ تلقائياً حسب المدرسة المختارة -->
-            </div>
-          </div>
+        <div class="mt-4 pt-4 border-t border-emerald-100">
+          <div class="text-xs font-extrabold text-gold-700 mb-2">فريق المراقبات المشارك في الرصد والمتابعة:</div>
+          <div id="homeMonitorsList" class="flex flex-wrap gap-2.5"></div>
         </div>
       </div>
 
-      <!-- تنبيه الشهر غير المرصود -->
-      <div id="unrecordedAlert" class="hidden glass-card rounded-3xl p-8 text-center border-2 border-dashed border-amber-400 bg-amber-50/70">
-        <div class="w-16 h-16 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto text-3xl mb-3">⏳</div>
-        <h3 class="text-xl font-black text-emerald-950">شهر 7 (رجب 1448هـ) لم يتم رصده في المنصة بعد</h3>
-        <p class="text-sm text-emerald-800 max-w-xl mx-auto mt-2 leading-relaxed">
-          تلتزم منصة «بوصلة الانضباط» بالدقة الإحصائية وعدم عرض أي بيانات تقديرية أو وهمية. سيتم تفعيل مؤشرات شهر رجب تلقائياً فور رفع كشوف الغياب والمخالفات السلوكية من نظام نور.
+      <div id="homeKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+      <!-- Monthly Champions Strip (Each Recorded Month) -->
+      <div class="glass-card rounded-2xl p-5 border-t-4 border-t-gold-500">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-lg sm:text-xl font-black text-royal-900 flex items-center gap-2">
+              <span>🏆</span>
+              <span>الفصل المتصدر لكل شهر (لوحة شرف الأشهر)</span>
+            </h3>
+            <p class="text-xs text-slate-600 font-semibold mt-0.5">
+              يُبرز فصلاً متصدراً واحداً لكل شهر مرصود مع كسر التعادل تلقائياً (بأقل غياب ومخالفات ثم أعلى مواظبة) — انقري على أي شهر لعرض تفاصيله
+            </p>
+          </div>
+          <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-gold-50 text-amber-900 border border-gold-300 self-start sm:self-auto">
+            تحديث تلقائي لكل الأشهر
+          </span>
+        </div>
+        <div id="monthlyLeadersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5"></div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg sm:text-xl font-black text-royal-900 flex items-center gap-2">
+            <span>👑</span>
+            <span>أبطال الانضباط حسب المراحل الدراسية (للشهر المختار)</span>
+          </h3>
+          <span id="homeMonthStatusBadge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-royal-100 text-royal-900"></span>
+        </div>
+        <div id="championsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-lg font-black text-royal-900">🏆 جدول ترتيب الفصول ومؤشر الإنجاز</h3>
+            <p class="text-xs text-slate-500 font-semibold">يُحتسب من 50 نقطة أسبوعياً (25 مواظبة + 25 سلوك) مع المعادل اليومي من 10</p>
+          </div>
+          <select id="homeGradeFilter" onchange="renderHomePage()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700">
+            <option value="all">جميع المراحل</option>
+            <option value="1">الصف الأول متوسط</option>
+            <option value="2">الصف الثاني متوسط</option>
+            <option value="3">الصف الثالث متوسط</option>
+          </select>
+        </div>
+        <div id="homeRankingContainer" class="overflow-x-auto"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: UPLOAD -->
+    <section id="page-upload" class="page-section hidden space-y-6 animate-fadeUp">
+      <div class="glass-card rounded-2xl p-5 border-r-4 border-r-royal-700">
+        <h2 class="text-xl font-black text-royal-900">📥 تحميل ملفات نظام نور وإدارة بيانات المدرستين</h2>
+        <p class="text-sm text-slate-600 font-semibold mt-1">
+          لكل مدرسة خانات مستقلة لملف <strong>الغياب</strong> وملف <strong>المخالفات السلوكية</strong>. يتم فصل بيانات كل مدرسة تماماً، وتجاهل الصفوف الفارغة أو التي تحمل «-- اختر --»، وإبقاء الأشهر غير المرصودة (كشهر 7) دون أي بيانات وهمية.
         </p>
       </div>
 
-      <!-- محتوى المؤشرات للأشهر المرصودة -->
-      <div id="recordedDashboardContent" class="space-y-6">
-        <!-- بطاقات KPI -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="glass-card rounded-2xl p-5 shadow-sm border-t-4 border-emerald-700">
-            <p class="text-xs font-bold text-slate-500">متوسط انضباط المدرسة</p>
-            <div class="flex items-baseline gap-2 mt-2">
-              <span id="kpiSchoolAvg" class="text-3xl font-black text-emerald-900">0.00</span>
-              <span class="text-sm font-bold text-emerald-700">/ 50 نقطة</span>
-            </div>
-            <p id="kpiDailyAvg" class="text-xs font-semibold text-amber-700 mt-1">المعدل اليومي: 0.00 / 10</p>
-          </div>
-
-          <div class="glass-card rounded-2xl p-5 shadow-sm border-t-4 border-amber-500">
-            <p class="text-xs font-bold text-slate-500">إجمالي حالات الغياب المرصودة</p>
-            <div class="flex items-baseline gap-2 mt-2">
-              <span id="kpiTotalAbsence" class="text-3xl font-black text-emerald-950">0</span>
-              <span class="text-sm font-bold text-slate-600">حالة غياب</span>
-            </div>
-            <p id="kpiWeeksCount" class="text-xs font-semibold text-emerald-700 mt-1">الأسابيع المرصودة: 0 أسابيع</p>
-          </div>
-
-          <div class="glass-card rounded-2xl p-5 shadow-sm border-t-4 border-emerald-600">
-            <p class="text-xs font-bold text-slate-500">المخالفات السلوكية المرصودة</p>
-            <div class="flex items-baseline gap-2 mt-2">
-              <span id="kpiTotalViolations" class="text-3xl font-black text-emerald-950">0</span>
-              <span class="text-sm font-bold text-slate-600">مخالفة سلوكية</span>
-            </div>
-            <p class="text-xs font-semibold text-emerald-700 mt-1">وزن السلوك الأسبوعي: 25 نقطة</p>
-          </div>
-
-          <div class="glass-card rounded-2xl p-5 shadow-sm border-t-4 border-amber-600">
-            <p class="text-xs font-bold text-slate-500">مؤشر التحسن عن الشهر السابق</p>
-            <div class="flex items-baseline gap-2 mt-2">
-              <span id="kpiTrendValue" class="text-2xl font-black text-emerald-800">—</span>
-            </div>
-            <p id="kpiTrendLabel" class="text-xs font-semibold text-slate-600 mt-1">مقارنة بالشهر الدراسي السابق</p>
-          </div>
-        </div>
-
-        <!-- منصة تتويج أبطال الانضباط للمراحل الثلاث -->
-        <div>
-          <h3 class="text-lg font-black text-emerald-950 mb-3 flex items-center gap-2">
-            <span class="w-2 h-6 bg-amber-500 rounded-full inline-block"></span>
-            <span>منصة تتويج الفصول الفائزة بلقب «بطل الانضباط»</span>
-          </h3>
-          <div id="championsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <!-- تُملأ برمجياً -->
-          </div>
-        </div>
-
-        <!-- جدول ترتيب جميع الفصول -->
-        <div class="glass-card rounded-3xl shadow-md overflow-hidden">
-          <div class="p-5 bg-emerald-950 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Hofuf 12th -->
+        <div class="glass-card rounded-2xl p-5 space-y-4 border-t-4 border-t-royal-800">
+          <div class="flex items-center justify-between">
             <div>
-              <h3 class="text-base sm:text-lg font-black text-amber-300">الترتيب العام للفصول الدراسية ومعايير التقييم</h3>
-              <p class="text-xs text-emerald-200">المعيار الأسبوعي: 25 نقطة للمواظبة + 25 نقطة للسلوك = 50 نقطة (المعدل اليومي من 10)</p>
+              <span class="text-xs font-extrabold text-gold-600 bg-gold-50 px-2.5 py-0.5 rounded-full border border-gold-200">المدرسة الأولى</span>
+              <h3 class="text-lg font-black text-royal-900 mt-1">المتوسطة الثانية عشرة بالهفوف (15 فصلاً)</h3>
             </div>
-            <button onclick="switchTab('reports')" class="px-4 py-2 rounded-xl gold-gradient text-emerald-950 font-extrabold text-xs sm:text-sm shadow hover:opacity-95 transition">
-              🖨️ الانتقال لطباعة التقرير الرسمي
-            </button>
+            <span class="text-2xl">🏫</span>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm text-right">
-              <thead class="bg-emerald-900 text-white text-xs">
-                <tr>
-                  <th class="py-3 px-4">المركز</th>
-                  <th class="py-3 px-4">الفصل</th>
-                  <th class="py-3 px-4">المرحلة الدراسية</th>
-                  <th class="py-3 px-4 text-center">حالات الغياب</th>
-                  <th class="py-3 px-4 text-center">المخالفات</th>
-                  <th class="py-3 px-4 text-center">المواظبة (25)</th>
-                  <th class="py-3 px-4 text-center">السلوك (25)</th>
-                  <th class="py-3 px-4 text-center bg-amber-700">المجموع (50)</th>
-                  <th class="py-3 px-4 text-center">اليومي (10)</th>
-                  <th class="py-3 px-4 text-center">التحسن</th>
-                </tr>
-              </thead>
-              <tbody id="dashboardTableBody" class="divide-y divide-emerald-100">
-                <!-- تُملأ برمجياً -->
-              </tbody>
-            </table>
+
+          <div class="p-4 rounded-xl bg-royal-50/70 border border-dashed border-royal-400">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-sm font-extrabold text-royal-900">1. ملف بيانات الغياب (نظام نور)</span>
+              <span id="status-hofuf12-abs" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">محمّل مسبقاً</span>
+            </div>
+            <input type="file" id="file-hofuf12-abs" accept=".xlsx,.xls,.csv" onchange="handleFileUpload('hofuf12', 'abs', this)" class="block w-full text-xs text-slate-700 file:ml-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-extrabold file:bg-royal-800 file:text-white hover:file:bg-royal-900 cursor-pointer" />
+          </div>
+
+          <div class="p-4 rounded-xl bg-amber-50/60 border border-dashed border-gold-400">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-sm font-extrabold text-royal-900">2. ملف بيانات المخالفات السلوكية (نظام نور)</span>
+              <span id="status-hofuf12-beh" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">محمّل مسبقاً</span>
+            </div>
+            <input type="file" id="file-hofuf12-beh" accept=".xlsx,.xls,.csv" onchange="handleFileUpload('hofuf12', 'beh', this)" class="block w-full text-xs text-slate-700 file:ml-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-extrabold file:bg-gold-500 file:text-royal-950 hover:file:bg-gold-400 cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- Hajer 1st -->
+        <div class="glass-card rounded-2xl p-5 space-y-4 border-t-4 border-t-gold-500">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-extrabold text-royal-800 bg-royal-50 px-2.5 py-0.5 rounded-full border border-royal-200">المدرسة الثانية</span>
+              <h3 class="text-lg font-black text-royal-900 mt-1">متوسطة هجر الأولى (5 فصول)</h3>
+            </div>
+            <span class="text-2xl">🏛️</span>
+          </div>
+
+          <div class="p-4 rounded-xl bg-royal-50/70 border border-dashed border-royal-400">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-sm font-extrabold text-royal-900">1. ملف بيانات الغياب (نظام نور)</span>
+              <span id="status-hajer1-abs" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">محمّل مسبقاً</span>
+            </div>
+            <input type="file" id="file-hajer1-abs" accept=".xlsx,.xls,.csv" onchange="handleFileUpload('hajer1', 'abs', this)" class="block w-full text-xs text-slate-700 file:ml-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-extrabold file:bg-royal-800 file:text-white hover:file:bg-royal-900 cursor-pointer" />
+          </div>
+
+          <div class="p-4 rounded-xl bg-amber-50/60 border border-dashed border-gold-400">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-sm font-extrabold text-royal-900">2. ملف بيانات المخالفات السلوكية (نظام نور)</span>
+              <span id="status-hajer1-beh" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">محمّل مسبقاً</span>
+            </div>
+            <input type="file" id="file-hajer1-beh" accept=".xlsx,.xls,.csv" onchange="handleFileUpload('hajer1', 'beh', this)" class="block w-full text-xs text-slate-700 file:ml-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-extrabold file:bg-gold-500 file:text-royal-950 hover:file:bg-gold-400 cursor-pointer" />
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- ========================================================= -->
-    <!-- القسم 2: التقارير التفصيلية والطباعة الرسمية (مع التعديلات الجديدة) -->
-    <!-- ========================================================= -->
-    <section id="view-reports" class="hidden space-y-6">
-
-      <!-- لوحة إعدادات التقرير والطباعة (تختفي عند الطباعة) -->
-      <div class="no-print glass-card rounded-3xl p-5 sm:p-6 shadow-lg border-2 border-amber-400/70 space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-100 pb-4">
-          <div>
-            <span class="text-xs font-extrabold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">إعدادات التقرير والاعتماد الرسمي</span>
-            <h2 class="text-xl font-black text-emerald-950 mt-1.5">تخصيص بيانات التقرير وتاريخ الطباعة</h2>
-          </div>
-          <button onclick="window.print()" class="px-6 py-3 rounded-2xl emerald-gradient text-amber-300 font-black text-sm sm:text-base shadow-xl border-b-4 border-amber-500 hover:opacity-95 flex items-center justify-center gap-2 transition cursor-pointer">
-            <span>🖨️</span>
-            <span>طباعة التقرير / حفظ كـ PDF</span>
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-base font-black text-royal-900">📋 سجل قراءة ومعالجة الملفات</h3>
+          <button onclick="resetToDefaultData()" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition">
+            استعادة البيانات الافتراضية للمدرستين
           </button>
         </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <!-- 1. اختيار الشهر للتقرير -->
-          <div class="bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-200">
-            <label class="block text-xs font-extrabold text-emerald-950 mb-1.5">1. نطاق التقرير الشهري:</label>
-            <select id="reportMonthSelect" onchange="handleReportMonthChange(this.value)" class="w-full bg-white border border-emerald-600 text-emerald-950 font-bold text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
-              <option value="3">شهر 3 — ربيع الأول 1448هـ</option>
-              <option value="4">شهر 4 — ربيع الآخر 1448هـ</option>
-              <option value="5">شهر 5 — جمادى الأولى 1448هـ</option>
-              <option value="6" selected>شهر 6 — جمادى الآخرة 1448هـ</option>
-              <option value="7">شهر 7 — رجب 1448هـ (حالة الرصد)</option>
-              <option value="all">التقرير التراكمي (الأشهر 3 - 6)</option>
-            </select>
-          </div>
-
-          <!-- 2. نمط تاريخ التقرير / الطباعة -->
-          <div class="bg-amber-50/80 p-3.5 rounded-2xl border border-amber-300">
-            <label class="block text-xs font-extrabold text-amber-900 mb-1.5">2. تاريخ التقرير والطباعة:</label>
-            <select id="reportDateMode" onchange="handleDateModeChange()" class="w-full bg-white border border-amber-500 text-emerald-950 font-bold text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-700">
-              <option value="auto_end" selected>تلقائي: آخر يوم في الشهر المختار</option>
-              <option value="custom">مخصص: اختيار أو كتابة تاريخ محدد</option>
-            </select>
-          </div>
-
-          <!-- 3. حقل التاريخ القابل للتعديل المباشر -->
-          <div class="bg-amber-50/80 p-3.5 rounded-2xl border border-amber-300">
-            <label class="block text-xs font-extrabold text-amber-900 mb-1.5">3. تعديل تاريخ الطباعة (هجري / ميلادي):</label>
-            <div class="flex items-center gap-1.5">
-              <input type="text" id="customPrintDateInput" oninput="updateReportHeaderAndFooter()" value="30 / 06 / 1448هـ" placeholder="مثال: 30 / 06 / 1448هـ" class="w-full bg-white border border-amber-500 text-emerald-950 font-bold text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-700" />
-              <input type="date" id="nativeDatePicker" onchange="applyNativeDate(this.value)" title="اختيار من التقويم" class="bg-white border border-amber-500 text-emerald-950 text-xs rounded-xl px-2 py-2 w-10 cursor-pointer" />
-            </div>
-          </div>
-
-          <!-- 4. اسم مديرة المدرسة (معتمد: أ. هيفاء الحبيل وقابل للتعديل) -->
-          <div class="bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-200">
-            <label class="block text-xs font-extrabold text-emerald-950 mb-1.5">4. اسم مديرة المدرسة (المعتمد):</label>
-            <input type="text" id="principalNameInput" oninput="updateReportHeaderAndFooter()" value="أ. هيفاء الحبيل" class="w-full bg-white border border-emerald-600 text-emerald-950 font-bold text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-800 bg-emerald-50 px-4 py-2.5 rounded-xl border border-emerald-200">
-          <span>💡 <strong>ملاحظة ذكية:</strong> عند اختيار أي شهر، يتم ضبط تاريخ الطباعة تلقائياً على <strong>آخر يوم في ذلك الشهر الهجري</strong>، ويمكنكِ تعديله يدوياً في أي لحظة من الحقل رقم (3).</span>
-          <button onclick="resetReportDefaults()" class="font-bold text-amber-700 hover:underline">↺ استعادة القيم الافتراضية</button>
-        </div>
-      </div>
-
-      <!-- ========================================================= -->
-      <!-- ورقة التقرير الرسمي القابل للطباعة (A4) -->
-      <!-- ========================================================= -->
-      <div id="printableReportArea" class="print-container bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-10 max-w-5xl mx-auto">
-
-        <!-- ترويسة وزارة التعليم والمدرسة -->
-        <div class="border-b-4 border-emerald-900 pb-5 mb-6">
-          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div class="space-y-1 text-right">
-              <p class="text-xs font-bold text-emerald-800">المملكة العربية السعودية</p>
-              <p class="text-sm font-black text-emerald-950">وزارة التعليم</p>
-              <p class="text-xs font-bold text-emerald-800">الإدارة العامة للتعليم بمحافظة الأحساء</p>
-              <p id="repSchoolNameTop" class="text-sm font-black text-amber-700">المتوسطة الثانية عشرة بالهفوف — وكالة شؤون الطالبات</p>
-            </div>
-
-            <div class="text-center bg-emerald-950 text-white px-6 py-3.5 rounded-2xl border-b-4 border-amber-400 shadow-sm">
-              <span class="text-[11px] font-bold text-amber-300 block">تقرير إحصائي وتوثيقي رسمي</span>
-              <h2 class="text-lg sm:text-xl font-black tracking-wide mt-0.5">مبادرة «بوصلة الانضباط»</h2>
-              <p id="repPeriodSubtitle" class="text-xs text-emerald-100 mt-1">شهر 6 (جمادى الآخرة 1448هـ)</p>
-            </div>
-
-            <div class="text-right sm:text-left bg-amber-50 border border-amber-300 px-4 py-3 rounded-2xl space-y-1">
-              <p class="text-xs text-slate-600 font-bold">العام الدراسي: <span class="text-emerald-950 font-black">1448هـ</span></p>
-              <p class="text-xs text-slate-600 font-bold">تاريخ التقرير: <span id="repPrintDateDisplay" class="text-emerald-950 font-black">30 / 06 / 1448هـ</span></p>
-              <p id="repWeeksDisplay" class="text-xs text-amber-800 font-bold">الأسابيع المرصودة: أسبوعان</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- حالة الشهر غير المرصود داخل التقرير -->
-        <div id="repUnrecordedBox" class="hidden my-8 p-8 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 text-center">
-          <h3 class="text-lg font-black text-emerald-950">تنويه إحصائي: شهر 7 (رجب 1448هـ) لم يُرصد بعد</h3>
-          <p class="text-sm text-emerald-800 mt-2">لم يتم إدخال بيانات الغياب والمخالفات السلوكية لهذا الشهر حتى تاريخ <span id="repUnrecordedDateSpan" class="font-bold">29 / 07 / 1448هـ</span>.</p>
-        </div>
-
-        <!-- محتوى التقرير الإحصائي -->
-        <div id="repRecordedBody" class="space-y-6">
-          <!-- شريط المؤشرات المختصر -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
-              <span class="text-[11px] font-bold text-emerald-800 block">متوسط انضباط المدرسة</span>
-              <span id="repKpiAvg" class="text-lg font-black text-emerald-950">35.60 / 50</span>
-            </div>
-            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center">
-              <span class="text-[11px] font-bold text-amber-900 block">المعدل اليومي العام</span>
-              <span id="repKpiDaily" class="text-lg font-black text-amber-800">7.12 / 10</span>
-            </div>
-            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
-              <span class="text-[11px] font-bold text-emerald-800 block">إجمالي حالات الغياب</span>
-              <span id="repKpiAbsence" class="text-lg font-black text-emerald-950">468 حالة</span>
-            </div>
-            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center">
-              <span class="text-[11px] font-bold text-amber-900 block">المخالفات السلوكية</span>
-              <span id="repKpiViolations" class="text-lg font-black text-amber-800">13 مخالفة</span>
-            </div>
-          </div>
-
-          <!-- ملخص أبطال المراحل -->
-          <div>
-            <h3 class="text-sm font-black text-emerald-950 border-r-4 border-amber-500 pr-2.5 mb-2.5">
-              أولاً: الفصول الفائزة بلقب «بطل الانضباط» خلال فترة التقرير
-            </h3>
-            <div id="repChampionsCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <!-- تُملأ برمجياً -->
-            </div>
-          </div>
-
-          <!-- الجدول التفصيلي للفصول -->
-          <div>
-            <h3 class="text-sm font-black text-emerald-950 border-r-4 border-amber-500 pr-2.5 mb-2.5">
-              ثانياً: السجل الإحصائي التفصيلي لجميع الفصول الدراسية
-            </h3>
-            <table class="w-full text-xs border-collapse border border-slate-300">
-              <thead>
-                <tr class="bg-emerald-900 text-white">
-                  <th class="border border-slate-300 py-2 px-2 text-center">م</th>
-                  <th class="border border-slate-300 py-2 px-2 text-right">الفصل</th>
-                  <th class="border border-slate-300 py-2 px-2 text-right">المرحلة</th>
-                  <th class="border border-slate-300 py-2 px-2 text-center">الغياب</th>
-                  <th class="border border-slate-300 py-2 px-2 text-center">المخالفات</th>
-                  <th class="border border-slate-300 py-2 px-2 text-center">المواظبة (25)</th>
-                  <th class="border border-slate-300 py-2 px-2 text-center">السلوك (25)</th>
-                  <th class="border border-slate-300 py-2 px-2 text-center bg-amber-700">المجموع (50)</th>
-                  <th class="border border-slate-300 py-2 px-2 text-center">اليومي (10)</th>
-                  <th class="border border-slate-300 py-2 px-2 text-center">التحسن</th>
-                </tr>
-              </thead>
-              <tbody id="repTableBody">
-                <!-- تُملأ برمجياً -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- ========================================================= -->
-        <!-- تذييل الاعتماد الرسمي والتوقيعات (مديرة المدرسة + الوكيلة + المراقبات) -->
-        <!-- ========================================================= -->
-        <div class="mt-8 pt-5 border-t-2 border-emerald-900">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
-            <!-- عمود فريق المراقبات حسب المدرسة -->
-            <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 flex flex-col justify-between">
-              <div>
-                <p class="text-xs font-black text-emerald-950 border-b border-emerald-200 pb-1.5 mb-2">فريق المراقبات المشارك</p>
-                <div id="repMonitorsList" class="text-[11px] font-bold text-emerald-900 space-y-1 leading-relaxed">
-                  <!-- يُحدّث تلقائياً حسب المدرسة -->
-                </div>
-              </div>
-              <p class="text-[10px] text-slate-500 mt-3">رصد ومتابعة الانضباط اليومي</p>
-            </div>
-
-            <!-- عمود وكيلة شؤون الطالبات -->
-            <div class="bg-white border border-slate-300 rounded-2xl p-3.5 flex flex-col justify-between">
-              <div>
-                <p class="text-xs font-black text-emerald-950 border-b border-slate-200 pb-1.5 mb-2">فكرة وإعداد / وكيلة شؤون الطالبات</p>
-                <p class="text-sm font-black text-emerald-900 mt-2">أ. أريج العتيبي</p>
-              </div>
-              <div class="mt-6 pt-2 border-t border-dashed border-slate-300 text-[11px] text-slate-500">
-                التوقيع: ........................................
-              </div>
-            </div>
-
-            <!-- عمود مديرة المدرسة (المحدّث: أ. هيفاء الحبيل) -->
-            <div class="bg-amber-50/60 border border-amber-300 rounded-2xl p-3.5 flex flex-col justify-between">
-              <div>
-                <p class="text-xs font-black text-amber-900 border-b border-amber-200 pb-1.5 mb-2">يُعتمد / مديرة المدرسة</p>
-                <p id="repPrincipalNameDisplay" class="text-sm font-black text-emerald-950 mt-2">أ. هيفاء الحبيل</p>
-              </div>
-              <div class="mt-6 pt-2 border-t border-dashed border-amber-400 text-[11px] text-slate-600">
-                التوقيع والختم: ..................................
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-4 flex flex-col sm:flex-row justify-between items-center text-[10px] text-slate-500 gap-1">
-            <span>مبادرة «بوصلة الانضباط» — الفصل الدراسي الأول 1448هـ • جميع الحقوق محفوظة لوكيلة شؤون الطالبات: أ. أريج العتيبي</span>
-            <span>تاريخ الإصدار المعتمد: <strong id="repFooterDateSpan" class="text-emerald-900">30 / 06 / 1448هـ</strong></span>
-          </div>
+        <div id="uploadLogBox" class="bg-slate-900 text-emerald-200 rounded-xl p-4 text-xs font-semibold leading-relaxed max-h-48 overflow-y-auto space-y-1">
+          <div>• النظام جاهز: تم تحميل بيانات المتوسطة الثانية عشرة بالهفوف ومتوسطة هجر الأولى للأشهر المرصودة (3 إلى 6)، وشهر 7 بانتظار الرصد.</div>
         </div>
       </div>
     </section>
 
-    <!-- ========================================================= -->
-    <!-- القسم 3: حلبة المقارنة بين الأشهر -->
-    <!-- ========================================================= -->
-    <section id="view-arena" class="hidden space-y-6">
-      <div class="glass-card rounded-3xl p-6 shadow-md border-r-8 border-emerald-700">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <!-- PAGE 3: COMPARE -->
+    <section id="page-compare" class="page-section hidden space-y-6 animate-fadeUp">
+      <div class="glass-card rounded-2xl p-5 border-r-4 border-r-gold-500">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <span class="text-xs font-extrabold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">تحليل التطور الزمني</span>
-            <h2 class="text-xl sm:text-2xl font-black text-emerald-950 mt-1.5">حلبة المقارنة بين الأشهر الدراسية</h2>
-            <p class="text-xs sm:text-sm text-slate-600 mt-0.5">مقارنة مباشرة لمؤشر الانضباط (من 50) وحالات الغياب بين أي شهرين مرصودين</p>
+            <h2 class="text-xl font-black text-royal-900">📊 حلبة المقارنة التفاعلية بين الأشهر</h2>
+            <p class="text-xs sm:text-sm text-slate-600 font-semibold mt-0.5">
+              قارني بين شهرين مرصودين واكتشفي أكثر الفصول تطوراً وتحسناً في الانضباط
+            </p>
           </div>
-
           <div class="flex flex-wrap items-center gap-3">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-500 mb-1">الشهر الأول (الأساس):</label>
-              <select id="arenaMonthA" onchange="renderArena()" class="bg-emerald-50 border border-emerald-700 text-emerald-950 font-bold text-xs sm:text-sm rounded-xl px-3 py-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-extrabold text-slate-700">من شهر:</span>
+              <select id="cmpMonthA" onchange="renderComparePage()" class="px-3 py-2 rounded-xl border border-royal-300 bg-white text-xs font-extrabold text-royal-900">
                 <option value="3">شهر 3 (ربيع الأول)</option>
-                <option value="4" selected>شهر 4 (ربيع الآخر)</option>
-                <option value="5">شهر 5 (جمادى الأولى)</option>
+                <option value="4">شهر 4 (ربيع الآخر)</option>
+                <option value="5" selected>شهر 5 (جمادى الأولى)</option>
                 <option value="6">شهر 6 (جمادى الآخرة)</option>
               </select>
             </div>
-            <span class="font-black text-amber-600 text-lg mt-4">VS</span>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-500 mb-1">الشهر الثاني (المقارن):</label>
-              <select id="arenaMonthB" onchange="renderArena()" class="bg-amber-50 border border-amber-500 text-emerald-950 font-bold text-xs sm:text-sm rounded-xl px-3 py-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-extrabold text-slate-700">إلى شهر:</span>
+              <select id="cmpMonthB" onchange="renderComparePage()" class="px-3 py-2 rounded-xl border border-royal-300 bg-white text-xs font-extrabold text-royal-900">
                 <option value="3">شهر 3 (ربيع الأول)</option>
                 <option value="4">شهر 4 (ربيع الآخر)</option>
                 <option value="5">شهر 5 (جمادى الأولى)</option>
@@ -566,793 +365,1496 @@
         </div>
       </div>
 
-      <div id="arenaSummaryCards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
-
-      <div class="glass-card rounded-3xl shadow-md overflow-hidden">
-        <div class="p-4 bg-emerald-950 text-amber-300 font-black text-sm">
-          جدول المقارنة التفصيلية للفصول بين الشهرين المختارين
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-right">
-            <thead class="bg-emerald-900 text-white text-xs">
-              <tr>
-                <th class="py-3 px-4">الفصل</th>
-                <th class="py-3 px-4">المرحلة</th>
-                <th id="thArenaA" class="py-3 px-4 text-center">درجة الشهر الأول</th>
-                <th id="thArenaB" class="py-3 px-4 text-center">درجة الشهر الثاني</th>
-                <th class="py-3 px-4 text-center">مقدار التغير</th>
-                <th class="py-3 px-4 text-center">حالة الأداء</th>
-              </tr>
-            </thead>
-            <tbody id="arenaTableBody" class="divide-y divide-emerald-100"></tbody>
-          </table>
-        </div>
+      <div id="cmpSummaryCards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      <div class="glass-card rounded-2xl p-5">
+        <h3 class="text-lg font-black text-royal-900 mb-3">🚀 الفصول الأكثر تطوراً وتحسناً بين الشهرين</h3>
+        <div id="topImprovedGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </div>
+      <div class="glass-card rounded-2xl p-5">
+        <h3 class="text-lg font-black text-royal-900 mb-4">📈 مقارنة درجات الفصول بصرياً (من 50 نقطة)</h3>
+        <div id="cmpBarsContainer" class="space-y-3"></div>
       </div>
     </section>
 
-    <!-- ========================================================= -->
-    <!-- القسم 4: استيراد وتحديث بيانات نظام نور -->
-    <!-- ========================================================= -->
-    <section id="view-noor" class="hidden space-y-6">
-      <div class="glass-card rounded-3xl p-6 shadow-md border-r-8 border-amber-500">
-        <h2 class="text-xl font-black text-emerald-950">تحديث بيانات الرصد من نظام نور (CSV / Excel أو إدخال مباشر)</h2>
-        <p class="text-sm text-slate-600 mt-1">
-          يمكنكِ استيراد ملفات الغياب والمخالفات السلوكية لأي شهر (بما في ذلك تفعيل شهر 7 رجب فور صدوره) أو تعديل أرقام أي فصل مباشرة.
-        </p>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
-          <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200">
-            <label class="block text-xs font-extrabold text-emerald-950 mb-2">1. اختر الشهر المستهدف للتحديث:</label>
-            <select id="noorTargetMonth" onchange="renderNoorEditor()" class="w-full bg-white border border-emerald-700 rounded-xl px-3 py-2 text-sm font-bold text-emerald-950">
-              <option value="3">شهر 3 — ربيع الأول 1448هـ</option>
-              <option value="4">شهر 4 — ربيع الآخر 1448هـ</option>
-              <option value="5">شهر 5 — جمادى الأولى 1448هـ</option>
-              <option value="6">شهر 6 — جمادى الآخرة 1448هـ</option>
-              <option value="7" selected>شهر 7 — رجب 1448هـ (تفعيل الرصد)</option>
-            </select>
+    <!-- PAGE 4: REPORTS -->
+    <section id="page-reports" class="page-section hidden space-y-6 animate-fadeUp">
+      <div class="glass-card rounded-2xl p-5 border-r-4 border-r-royal-800 no-print">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-black text-royal-900">🖨️ إعداد وطباعة التقرير الشهري الرسمي</h2>
+            <p class="text-xs sm:text-sm text-slate-600 font-semibold mt-0.5">
+              يتم ضبط تاريخ الطباعة تلقائياً على آخر يوم في الشهر الهجري المختار، مع إمكانية التعديل اليدوي واختيار أي تاريخ
+            </p>
           </div>
-
-          <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200">
-            <label class="block text-xs font-extrabold text-emerald-950 mb-2">2. عدد الأسابيع الدراسية في الشهر:</label>
-            <input type="number" id="noorWeeksInput" min="1" max="5" value="4" class="w-full bg-white border border-emerald-700 rounded-xl px-3 py-2 text-sm font-bold text-emerald-950" />
-          </div>
-
-          <div class="bg-amber-50 p-4 rounded-2xl border border-amber-300 flex flex-col justify-between">
-            <label class="block text-xs font-extrabold text-amber-900 mb-2">3. استيراد ملف CSV من نظام نور:</label>
-            <input type="file" id="csvUploadInput" accept=".csv,.txt" onchange="handleCSVUpload(event)" class="text-xs text-emerald-950 font-semibold" />
-          </div>
-        </div>
-
-        <div class="mt-6 overflow-x-auto border border-emerald-200 rounded-2xl">
-          <table class="w-full text-sm text-right">
-            <thead class="bg-emerald-900 text-white text-xs">
-              <tr>
-                <th class="py-2.5 px-4">الفصل</th>
-                <th class="py-2.5 px-4">المرحلة</th>
-                <th class="py-2.5 px-4 text-center">إجمالي حالات الغياب</th>
-                <th class="py-2.5 px-4 text-center">المخالفات السلوكية</th>
-              </tr>
-            </thead>
-            <tbody id="noorEditorBody" class="divide-y divide-emerald-100 bg-white"></tbody>
-          </table>
-        </div>
-
-        <div class="mt-4 flex flex-wrap justify-end gap-3">
-          <button onclick="saveNoorManualData()" class="px-6 py-2.5 rounded-xl emerald-gradient text-amber-300 font-black text-sm shadow-lg hover:opacity-95 transition">
-            💾 حفظ واعتماد بيانات الشهر في المنصة
+          <button onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-royal-800 hover:bg-royal-900 text-gold-300 font-extrabold text-sm shadow-lg transition flex items-center gap-2 self-start lg:self-auto">
+            <span>🖨️</span>
+            <span>طباعة / حفظ PDF</span>
           </button>
         </div>
-      </div>
-    </section>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4 pt-4 border-t border-emerald-100">
+          <div>
+            <label for="repMonthSelect" class="block text-xs font-extrabold text-royal-900 mb-1">الشهر الهجري للتقرير</label>
+            <select id="repMonthSelect" onchange="onReportMonthChange()" class="w-full px-3 py-2 rounded-xl border border-royal-300 bg-white text-sm font-bold text-royal-900">
+              <option value="3">شهر 3 (ربيع الأول)</option>
+              <option value="4">شهر 4 (ربيع الآخر)</option>
+              <option value="5">شهر 5 (جمادى الأولى)</option>
+              <option value="6" selected>شهر 6 (جمادى الآخرة)</option>
+              <option value="7">شهر 7 (رجب)</option>
+            </select>
+          </div>
+          <div>
+            <label for="repPrintDate" class="block text-xs font-extrabold text-royal-900 mb-1">تاريخ الطباعة (تلقائي لآخر يوم أو مخصص)</label>
+            <input type="text" id="repPrintDate" oninput="renderReportPreview()" class="w-full px-3 py-2 rounded-xl border border-royal-300 bg-white text-sm font-bold text-royal-900" />
+          </div>
+          <div>
+            <label for="repPrincipalName" class="block text-xs font-extrabold text-royal-900 mb-1">مديرة المدرسة (للاعتماد)</label>
+            <input type="text" id="repPrincipalName" value="أ. هيفاء الحبيل" oninput="renderReportPreview()" class="w-full px-3 py-2 rounded-xl border border-royal-300 bg-white text-sm font-bold text-royal-900" />
+          </div>
+          <div>
+            <label for="repVpName" class="block text-xs font-extrabold text-royal-900 mb-1">فكرة وإعداد (وكيلة شؤون الطالبات)</label>
+            <input type="text" id="repVpName" value="أ. أريج العتيبي" oninput="renderReportPreview()" class="w-full px-3 py-2 rounded-xl border border-royal-300 bg-white text-sm font-bold text-royal-900" />
+          </div>
+        </div>
+      </div>
+
+      <div id="printableReportSheet" class="glass-card rounded-2xl p-6 sm:p-8 space-y-6 bg-white"></div>
+    </section>
   </main>
 
-  <!-- تذييل الصفحة -->
-  <footer class="no-print bg-emerald-950 text-emerald-200 py-4 px-6 text-center text-xs border-t-2 border-amber-500 mt-10">
-    <p class="font-bold">منصة مبادرة «بوصلة الانضباط» — الإدارة العامة للتعليم بمحافظة الأحساء (1448هـ)</p>
-    <p class="text-amber-300/90 mt-1">تصميم وتطوير وإشراف: وكيلة شؤون الطالبات أ. أريج العتيبي • مديرة المدرسة: أ. هيفاء الحبيل</p>
-  </footer>
+  <!-- Share Modal -->
+  <div id="shareModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border-2 border-gold-400 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-royal-900">🔗 مشاركة رابط للقراءة فقط</h3>
+        <button onclick="closeShareModal()" class="text-slate-400 hover:text-slate-700 font-black text-xl">✕</button>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-600 font-semibold">
+        هذا الرابط يفتح المنصة في وضع <strong>العرض والاطلاع فقط</strong> للمدرسة المحددة حالياً:
+      </p>
+      <div class="flex items-center gap-2">
+        <input id="shareLinkInput" type="text" readonly class="w-full px-3 py-2.5 rounded-xl bg-slate-100 border border-slate-300 text-xs font-bold text-slate-800" />
+        <button onclick="copyShareLink()" class="px-4 py-2.5 rounded-xl bg-royal-800 hover:bg-royal-900 text-white text-xs font-extrabold shrink-0">
+          نسخ الرابط
+        </button>
+      </div>
+      <div id="copyFeedback" class="text-xs font-extrabold text-emerald-700 hidden">✅ تم نسخ رابط القراءة فقط إلى الحافظة!</div>
+    </div>
+  </div>
 
   <script>
-    // =========================================================================
-    // 1. قاعدة البيانات المعتمدة من نظام نور وتواريخ نهاية الأشهر الهجرية 1448هـ
-    // =========================================================================
-    const HIJRI_MONTHS_META = {
-      3: {
-        name: 'شهر 3 (ربيع الأول 1448هـ)',
-        shortName: 'ربيع الأول 1448هـ',
-        endDate: '29 / 03 / 1448هـ'
-      },
-      4: {
-        name: 'شهر 4 (ربيع الآخر 1448هـ)',
-        shortName: 'ربيع الآخر 1448هـ',
-        endDate: '30 / 04 / 1448هـ'
-      },
-      5: {
-        name: 'شهر 5 (جمادى الأولى 1448هـ)',
-        shortName: 'جمادى الأولى 1448هـ',
-        endDate: '29 / 05 / 1448هـ'
-      },
-      6: {
-        name: 'شهر 6 (جمادى الآخرة 1448هـ)',
-        shortName: 'جمادى الآخرة 1448هـ',
-        endDate: '30 / 06 / 1448هـ'
-      },
-      7: {
-        name: 'شهر 7 (رجب 1448هـ)',
-        shortName: 'رجب 1448هـ',
-        endDate: '29 / 07 / 1448هـ'
-      },
-      all: {
-        name: 'التقرير التراكمي للفصل الدراسي الأول (الأشهر 3 – 6)',
-        shortName: 'الفصل الدراسي الأول 1448هـ',
-        endDate: '30 / 06 / 1448هـ'
-      }
-    };
-
-    const SCHOOLS_DATA = {
+    const SCHOOLS_META = {
       hofuf12: {
-        id: 'hofuf12',
         name: 'المتوسطة الثانية عشرة بالهفوف',
-        principal: 'أ. هيفاء الحبيل',
-        vicePrincipal: 'أ. أريج العتيبي',
-        monitorsHTML: `
-          <div>• أول متوسط: <strong>أ. شوقه العبسي</strong></div>
-          <div>• ثاني متوسط: <strong>أ. نهى الدحيلان</strong></div>
-          <div>• ثالث متوسط: <strong>أ. لينا العديل</strong></div>
-        `,
-        dashMonitorsBadgesHTML: `
-          <span class="bg-emerald-950/70 border border-amber-400/50 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-xl flex items-center gap-1.5">
-            <span class="text-amber-300">●</span> الصف الأول متوسط: <strong class="text-amber-300">أ. شوقه العبسي</strong>
-          </span>
-          <span class="bg-emerald-950/70 border border-amber-400/50 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-xl flex items-center gap-1.5">
-            <span class="text-amber-300">●</span> الصف الثاني متوسط: <strong class="text-amber-300">أ. نهى الدحيلان</strong>
-          </span>
-          <span class="bg-emerald-950/70 border border-amber-400/50 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-xl flex items-center gap-1.5">
-            <span class="text-amber-300">●</span> الصف الثالث متوسط: <strong class="text-amber-300">أ. لينا العديل</strong>
-          </span>
-        `,
-        monitorsLine: 'المراقبات: أ. شوقه العبسي (أول) • أ. نهى الدحيلان (ثاني) • أ. لينا العديل (ثالث)',
-        classes: [
-          { code: '1/1', grade: 'أول متوسط' }, { code: '1/2', grade: 'أول متوسط' }, { code: '1/3', grade: 'أول متوسط' }, { code: '1/4', grade: 'أول متوسط' }, { code: '1/5', grade: 'أول متوسط' },
-          { code: '2/1', grade: 'ثاني متوسط' }, { code: '2/2', grade: 'ثاني متوسط' }, { code: '2/3', grade: 'ثاني متوسط' }, { code: '2/4', grade: 'ثاني متوسط' }, { code: '2/5', grade: 'ثاني متوسط' },
-          { code: '3/1', grade: 'ثالث متوسط' }, { code: '3/2', grade: 'ثالث متوسط' }, { code: '3/3', grade: 'ثالث متوسط' }, { code: '3/4', grade: 'ثالث متوسط' }, { code: '3/5', grade: 'ثالث متوسط' }
-        ],
-        months: {
-          3: {
-            recorded: true,
-            weeks: 3,
-            records: {
-              '1/1': { abs: 27, vio: 0 }, '1/2': { abs: 32, vio: 0 }, '1/3': { abs: 40, vio: 0 }, '1/4': { abs: 43, vio: 0 }, '1/5': { abs: 43, vio: 0 },
-              '2/1': { abs: 54, vio: 1 }, '2/2': { abs: 39, vio: 0 }, '2/3': { abs: 33, vio: 5 }, '2/4': { abs: 43, vio: 0 }, '2/5': { abs: 30, vio: 0 },
-              '3/1': { abs: 72, vio: 0 }, '3/2': { abs: 97, vio: 2 }, '3/3': { abs: 71, vio: 0 }, '3/4': { abs: 68, vio: 0 }, '3/5': { abs: 72, vio: 0 }
-            }
-          },
-          4: {
-            recorded: true,
-            weeks: 4,
-            records: {
-              '1/1': { abs: 57, vio: 0 }, '1/2': { abs: 59, vio: 0 }, '1/3': { abs: 40, vio: 0 }, '1/4': { abs: 39, vio: 0 }, '1/5': { abs: 55, vio: 0 },
-              '2/1': { abs: 125, vio: 2 }, '2/2': { abs: 95, vio: 0 }, '2/3': { abs: 73, vio: 6 }, '2/4': { abs: 106, vio: 1 }, '2/5': { abs: 77, vio: 1 },
-              '3/1': { abs: 103, vio: 0 }, '3/2': { abs: 111, vio: 1 }, '3/3': { abs: 108, vio: 0 }, '3/4': { abs: 88, vio: 0 }, '3/5': { abs: 100, vio: 1 }
-            }
-          },
-          5: {
-            recorded: true,
-            weeks: 4,
-            records: {
-              '1/1': { abs: 17, vio: 0 }, '1/2': { abs: 18, vio: 0 }, '1/3': { abs: 16, vio: 0 }, '1/4': { abs: 19, vio: 0 }, '1/5': { abs: 17, vio: 0 },
-              '2/1': { abs: 127, vio: 1 }, '2/2': { abs: 83, vio: 8 }, '2/3': { abs: 80, vio: 0 }, '2/4': { abs: 113, vio: 5 }, '2/5': { abs: 64, vio: 0 },
-              '3/1': { abs: 114, vio: 3 }, '3/2': { abs: 105, vio: 6 }, '3/3': { abs: 97, vio: 1 }, '3/4': { abs: 76, vio: 5 }, '3/5': { abs: 101, vio: 4 }
-            }
-          },
-          6: {
-            recorded: true,
-            weeks: 2,
-            records: {
-              '1/1': { abs: 5, vio: 0 }, '1/2': { abs: 3, vio: 0 }, '1/3': { abs: 4, vio: 0 }, '1/4': { abs: 6, vio: 0 }, '1/5': { abs: 3, vio: 0 },
-              '2/1': { abs: 67, vio: 1 }, '2/2': { abs: 59, vio: 0 }, '2/3': { abs: 61, vio: 0 }, '2/4': { abs: 49, vio: 0 }, '2/5': { abs: 47, vio: 0 },
-              '3/1': { abs: 38, vio: 0 }, '3/2': { abs: 35, vio: 8 }, '3/3': { abs: 38, vio: 1 }, '3/4': { abs: 28, vio: 1 }, '3/5': { abs: 25, vio: 2 }
-            }
-          },
-          7: {
-            recorded: false,
-            weeks: 0,
-            records: {}
-          }
-        }
+        classes: ['1/1','1/2','1/3','1/4','1/5','2/1','2/2','2/3','2/4','2/5','3/1','3/2','3/3','3/4','3/5'],
+        monitors: [
+          'الصف الأول متوسط: أ. شوقه العبسي',
+          'الصف الثاني متوسط: أ. نهى الدحيلان',
+          'الصف الثالث متوسط: أ. لينا العديل'
+        ]
       },
-
       hajer1: {
-        id: 'hajer1',
         name: 'متوسطة هجر الأولى',
-        principal: 'أ. هيفاء الحبيل',
-        vicePrincipal: 'أ. أريج العتيبي',
-        monitorsHTML: `
-          <div>• مراقبة المدرسة: <strong>أ. نوره العجمي</strong></div>
-          <div class="text-[10px] text-emerald-700 mt-0.5">متابعة جميع المراحل الدراسية</div>
-        `,
-        dashMonitorsBadgesHTML: `
-          <span class="bg-emerald-950/70 border border-amber-400/50 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-xl flex items-center gap-1.5">
-            <span class="text-amber-300">●</span> مراقبة المدرسة (جميع المراحل): <strong class="text-amber-300">أ. نوره العجمي</strong>
-          </span>
-        `,
-        monitorsLine: 'مراقبة المدرسة: أ. نوره العجمي • وكيلة شؤون الطالبات: أ. أريج العتيبي',
-        classes: [
-          { code: '1/1', grade: 'أول متوسط' }, { code: '1/2', grade: 'أول متوسط' },
-          { code: '2/1', grade: 'ثاني متوسط' },
-          { code: '3/1', grade: 'ثالث متوسط' }, { code: '3/2', grade: 'ثالث متوسط' }
-        ],
-        months: {
-          3: {
-            recorded: true,
-            weeks: 3,
-            records: {
-              '1/1': { abs: 26, vio: 0 }, '1/2': { abs: 41, vio: 0 },
-              '2/1': { abs: 34, vio: 0 },
-              '3/1': { abs: 18, vio: 0 }, '3/2': { abs: 12, vio: 0 }
-            }
-          },
-          4: {
-            recorded: true,
-            weeks: 4,
-            records: {
-              '1/1': { abs: 21, vio: 0 }, '1/2': { abs: 22, vio: 0 },
-              '2/1': { abs: 71, vio: 3 },
-              '3/1': { abs: 43, vio: 0 }, '3/2': { abs: 30, vio: 2 }
-            }
-          },
-          5: {
-            recorded: true,
-            weeks: 4,
-            records: {
-              '1/1': { abs: 41, vio: 0 }, '1/2': { abs: 18, vio: 0 },
-              '2/1': { abs: 55, vio: 0 },
-              '3/1': { abs: 34, vio: 1 }, '3/2': { abs: 24, vio: 0 }
-            }
-          },
-          6: {
-            recorded: true,
-            weeks: 2,
-            records: {
-              '1/1': { abs: 2, vio: 1 }, '1/2': { abs: 1, vio: 2 },
-              '2/1': { abs: 33, vio: 2 },
-              '3/1': { abs: 3, vio: 2 }, '3/2': { abs: 1, vio: 6 }
-            }
-          },
-          7: {
-            recorded: false,
-            weeks: 0,
-            records: {}
-          }
-        }
+        classes: ['1/1','1/2','2/1','3/1','3/2'],
+        monitors: [
+          'مراقبة المدرسة: أ. نوره العجمي'
+        ]
       }
     };
 
-    // الحالة العامة للتطبيق
-    let currentSchoolId = 'hofuf12';
-    let currentMonth = '6';
-    let isLockedMode = false;
+    const GRADE_NAMES = { 1: 'أول متوسط', 2: 'ثاني متوسط', 3: 'ثالث متوسط' };
+    const MONTH_NAMES = {
+      3: 'شهر 3 (ربيع الأول)',
+      4: 'شهر 4 (ربيع الآخر)',
+      5: 'شهر 5 (جمادى الأولى)',
+      6: 'شهر 6 (جمادى الآخرة)',
+      7: 'شهر 7 (رجب)'
+    };
+    const MONTH_LAST_DAY = {
+      3: '29 / 03 / 1448هـ',
+      4: '30 / 04 / 1448هـ',
+      5: '29 / 05 / 1448هـ',
+      6: '30 / 06 / 1448هـ',
+      7: '29 / 07 / 1448هـ'
+    };
 
-    // =========================================================================
-    // 2. معادلات احتساب النقاط الدقيقة (25 مواظبة + 25 سلوك = 50 أسبوعياً)
-    // =========================================================================
-    function calculateClassScore(abs, vio, weeks) {
-      if (!weeks || weeks <= 0) return { att: 0, beh: 0, total: 0, daily: 0 };
-      const weeklyAbs = abs / weeks;
-      const weeklyVio = vio / weeks;
-      const att = Math.max(0, Number((25 - weeklyAbs).toFixed(2)));
-      const beh = Math.max(0, Number((25 - weeklyVio).toFixed(2)));
-      const total = Number((att + beh).toFixed(2));
-      const daily = Number((total / 5).toFixed(2));
-      return { att, beh, total, daily };
-    }
-
-    function getMonthComputedData(schoolId, monthKey) {
-      const school = SCHOOLS_DATA[schoolId];
-      if (monthKey === 'all') {
-        let totalWeeks = 0;
-        const agg = {};
-        school.classes.forEach(c => { agg[c.code] = { abs: 0, vio: 0 }; });
-
-        [3, 4, 5, 6].forEach(m => {
-          const mObj = school.months[m];
-          if (mObj && mObj.recorded) {
-            totalWeeks += mObj.weeks;
-            school.classes.forEach(c => {
-              const r = mObj.records[c.code] || { abs: 0, vio: 0 };
-              agg[c.code].abs += r.abs;
-              agg[c.code].vio += r.vio;
-            });
+    const DEFAULT_DATA = {
+      "hofuf12": {
+        "3": {
+          "2": {
+            "1/1": {"absCases": 3, "behCases": 0, "absScore": 22.0, "behScore": 25.0, "total50": 47.0, "daily10": 9.4},
+            "1/2": {"absCases": 6, "behCases": 0, "absScore": 19.0, "behScore": 25.0, "total50": 44.0, "daily10": 8.8},
+            "1/3": {"absCases": 3, "behCases": 0, "absScore": 22.0, "behScore": 25.0, "total50": 47.0, "daily10": 9.4},
+            "1/4": {"absCases": 4, "behCases": 0, "absScore": 21.0, "behScore": 25.0, "total50": 46.0, "daily10": 9.2},
+            "1/5": {"absCases": 4, "behCases": 0, "absScore": 21.0, "behScore": 25.0, "total50": 46.0, "daily10": 9.2},
+            "2/1": {"absCases": 11, "behCases": 0, "absScore": 14.0, "behScore": 25.0, "total50": 39.0, "daily10": 7.8},
+            "2/2": {"absCases": 12, "behCases": 0, "absScore": 13.0, "behScore": 25.0, "total50": 38.0, "daily10": 7.6},
+            "2/3": {"absCases": 5, "behCases": 0, "absScore": 20.0, "behScore": 25.0, "total50": 45.0, "daily10": 9.0},
+            "2/4": {"absCases": 5, "behCases": 0, "absScore": 20.0, "behScore": 25.0, "total50": 45.0, "daily10": 9.0},
+            "2/5": {"absCases": 1, "behCases": 0, "absScore": 24.0, "behScore": 25.0, "total50": 49.0, "daily10": 9.8},
+            "3/1": {"absCases": 34, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/2": {"absCases": 50, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/3": {"absCases": 26, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/4": {"absCases": 40, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/5": {"absCases": 31, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0}
+          },
+          "3": {
+            "1/1": {"absCases": 13, "behCases": 0, "absScore": 12.0, "behScore": 25.0, "total50": 37.0, "daily10": 7.4},
+            "1/2": {"absCases": 15, "behCases": 0, "absScore": 10.0, "behScore": 25.0, "total50": 35.0, "daily10": 7.0},
+            "1/3": {"absCases": 21, "behCases": 0, "absScore": 4.0, "behScore": 25.0, "total50": 29.0, "daily10": 5.8},
+            "1/4": {"absCases": 22, "behCases": 0, "absScore": 3.0, "behScore": 25.0, "total50": 28.0, "daily10": 5.6},
+            "1/5": {"absCases": 19, "behCases": 0, "absScore": 6.0, "behScore": 25.0, "total50": 31.0, "daily10": 6.2},
+            "2/1": {"absCases": 17, "behCases": 0, "absScore": 8.0, "behScore": 25.0, "total50": 33.0, "daily10": 6.6},
+            "2/2": {"absCases": 10, "behCases": 0, "absScore": 15.0, "behScore": 25.0, "total50": 40.0, "daily10": 8.0},
+            "2/3": {"absCases": 17, "behCases": 1, "absScore": 8.0, "behScore": 24.0, "total50": 32.0, "daily10": 6.4},
+            "2/4": {"absCases": 17, "behCases": 0, "absScore": 8.0, "behScore": 25.0, "total50": 33.0, "daily10": 6.6},
+            "2/5": {"absCases": 8, "behCases": 0, "absScore": 17.0, "behScore": 25.0, "total50": 42.0, "daily10": 8.4},
+            "3/1": {"absCases": 14, "behCases": 0, "absScore": 11.0, "behScore": 25.0, "total50": 36.0, "daily10": 7.2},
+            "3/2": {"absCases": 13, "behCases": 0, "absScore": 12.0, "behScore": 25.0, "total50": 37.0, "daily10": 7.4},
+            "3/3": {"absCases": 21, "behCases": 0, "absScore": 4.0, "behScore": 25.0, "total50": 29.0, "daily10": 5.8},
+            "3/4": {"absCases": 11, "behCases": 0, "absScore": 14.0, "behScore": 25.0, "total50": 39.0, "daily10": 7.8},
+            "3/5": {"absCases": 19, "behCases": 0, "absScore": 6.0, "behScore": 25.0, "total50": 31.0, "daily10": 6.2}
+          },
+          "4": {
+            "1/1": {"absCases": 11, "behCases": 0, "absScore": 14.0, "behScore": 25.0, "total50": 39.0, "daily10": 7.8},
+            "1/2": {"absCases": 11, "behCases": 0, "absScore": 14.0, "behScore": 25.0, "total50": 39.0, "daily10": 7.8},
+            "1/3": {"absCases": 16, "behCases": 0, "absScore": 9.0, "behScore": 25.0, "total50": 34.0, "daily10": 6.8},
+            "1/4": {"absCases": 17, "behCases": 0, "absScore": 8.0, "behScore": 25.0, "total50": 33.0, "daily10": 6.6},
+            "1/5": {"absCases": 20, "behCases": 0, "absScore": 5.0, "behScore": 25.0, "total50": 30.0, "daily10": 6.0},
+            "2/1": {"absCases": 26, "behCases": 1, "absScore": 0.0, "behScore": 24.0, "total50": 24.0, "daily10": 4.8},
+            "2/2": {"absCases": 17, "behCases": 0, "absScore": 8.0, "behScore": 25.0, "total50": 33.0, "daily10": 6.6},
+            "2/3": {"absCases": 11, "behCases": 4, "absScore": 14.0, "behScore": 21.0, "total50": 35.0, "daily10": 7.0},
+            "2/4": {"absCases": 21, "behCases": 0, "absScore": 4.0, "behScore": 25.0, "total50": 29.0, "daily10": 5.8},
+            "2/5": {"absCases": 21, "behCases": 0, "absScore": 4.0, "behScore": 25.0, "total50": 29.0, "daily10": 5.8},
+            "3/1": {"absCases": 24, "behCases": 0, "absScore": 1.0, "behScore": 25.0, "total50": 26.0, "daily10": 5.2},
+            "3/2": {"absCases": 34, "behCases": 2, "absScore": 0.0, "behScore": 23.0, "total50": 23.0, "daily10": 4.6},
+            "3/3": {"absCases": 24, "behCases": 0, "absScore": 1.0, "behScore": 25.0, "total50": 26.0, "daily10": 5.2},
+            "3/4": {"absCases": 17, "behCases": 0, "absScore": 8.0, "behScore": 25.0, "total50": 33.0, "daily10": 6.6},
+            "3/5": {"absCases": 22, "behCases": 0, "absScore": 3.0, "behScore": 25.0, "total50": 28.0, "daily10": 5.6}
           }
-        });
-
-        const rows = school.classes.map(c => {
-          const r = agg[c.code];
-          const sc = calculateClassScore(r.abs, r.vio, totalWeeks);
-          return { ...c, abs: r.abs, vio: r.vio, ...sc, delta: null };
-        });
-
-        const avgTotal = Number((rows.reduce((s, r) => s + r.total, 0) / rows.length).toFixed(2));
-        const avgDaily = Number((avgTotal / 5).toFixed(2));
-        const totalAbs = rows.reduce((s, r) => s + r.abs, 0);
-        const totalVio = rows.reduce((s, r) => s + r.vio, 0);
-
-        return { recorded: true, weeks: totalWeeks, rows, avgTotal, avgDaily, totalAbs, totalVio, schoolDelta: null };
+        },
+        "4": {
+          "1": {
+            "1/1": {"absCases": 24, "behCases": 0, "absScore": 1.0, "behScore": 25.0, "total50": 26.0, "daily10": 5.2},
+            "1/2": {"absCases": 17, "behCases": 0, "absScore": 8.0, "behScore": 25.0, "total50": 33.0, "daily10": 6.6},
+            "1/3": {"absCases": 18, "behCases": 0, "absScore": 7.0, "behScore": 25.0, "total50": 32.0, "daily10": 6.4},
+            "1/4": {"absCases": 16, "behCases": 0, "absScore": 9.0, "behScore": 25.0, "total50": 34.0, "daily10": 6.8},
+            "1/5": {"absCases": 19, "behCases": 0, "absScore": 6.0, "behScore": 25.0, "total50": 31.0, "daily10": 6.2},
+            "2/1": {"absCases": 33, "behCases": 2, "absScore": 0.0, "behScore": 23.0, "total50": 23.0, "daily10": 4.6},
+            "2/2": {"absCases": 17, "behCases": 0, "absScore": 8.0, "behScore": 25.0, "total50": 33.0, "daily10": 6.6},
+            "2/3": {"absCases": 16, "behCases": 2, "absScore": 9.0, "behScore": 23.0, "total50": 32.0, "daily10": 6.4},
+            "2/4": {"absCases": 19, "behCases": 0, "absScore": 6.0, "behScore": 25.0, "total50": 31.0, "daily10": 6.2},
+            "2/5": {"absCases": 12, "behCases": 0, "absScore": 13.0, "behScore": 25.0, "total50": 38.0, "daily10": 7.6},
+            "3/1": {"absCases": 24, "behCases": 0, "absScore": 1.0, "behScore": 25.0, "total50": 26.0, "daily10": 5.2},
+            "3/2": {"absCases": 31, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/3": {"absCases": 27, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/4": {"absCases": 17, "behCases": 0, "absScore": 8.0, "behScore": 25.0, "total50": 33.0, "daily10": 6.6},
+            "3/5": {"absCases": 28, "behCases": 1, "absScore": 0.0, "behScore": 24.0, "total50": 24.0, "daily10": 4.8}
+          },
+          "2": {
+            "1/1": {"absCases": 17, "behCases": 0, "absScore": 8.0, "behScore": 25.0, "total50": 33.0, "daily10": 6.6},
+            "1/2": {"absCases": 21, "behCases": 0, "absScore": 4.0, "behScore": 25.0, "total50": 29.0, "daily10": 5.8},
+            "1/3": {"absCases": 6, "behCases": 0, "absScore": 19.0, "behScore": 25.0, "total50": 44.0, "daily10": 8.8},
+            "1/4": {"absCases": 3, "behCases": 0, "absScore": 22.0, "behScore": 25.0, "total50": 47.0, "daily10": 9.4},
+            "1/5": {"absCases": 2, "behCases": 0, "absScore": 23.0, "behScore": 25.0, "total50": 48.0, "daily10": 9.6},
+            "2/1": {"absCases": 41, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "2/2": {"absCases": 35, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "2/3": {"absCases": 22, "behCases": 0, "absScore": 3.0, "behScore": 25.0, "total50": 28.0, "daily10": 5.6},
+            "2/4": {"absCases": 16, "behCases": 0, "absScore": 9.0, "behScore": 25.0, "total50": 34.0, "daily10": 6.8},
+            "2/5": {"absCases": 34, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/1": {"absCases": 20, "behCases": 0, "absScore": 5.0, "behScore": 25.0, "total50": 30.0, "daily10": 6.0},
+            "3/2": {"absCases": 20, "behCases": 0, "absScore": 5.0, "behScore": 25.0, "total50": 30.0, "daily10": 6.0},
+            "3/3": {"absCases": 25, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/4": {"absCases": 26, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/5": {"absCases": 13, "behCases": 0, "absScore": 12.0, "behScore": 25.0, "total50": 37.0, "daily10": 7.4}
+          },
+          "3": {
+            "1/1": {"absCases": 8, "behCases": 0, "absScore": 17.0, "behScore": 25.0, "total50": 42.0, "daily10": 8.4},
+            "1/2": {"absCases": 15, "behCases": 0, "absScore": 10.0, "behScore": 25.0, "total50": 35.0, "daily10": 7.0},
+            "1/3": {"absCases": 4, "behCases": 0, "absScore": 21.0, "behScore": 25.0, "total50": 46.0, "daily10": 9.2},
+            "1/4": {"absCases": 5, "behCases": 0, "absScore": 20.0, "behScore": 25.0, "total50": 45.0, "daily10": 9.0},
+            "1/5": {"absCases": 10, "behCases": 0, "absScore": 15.0, "behScore": 25.0, "total50": 40.0, "daily10": 8.0},
+            "2/1": {"absCases": 24, "behCases": 0, "absScore": 1.0, "behScore": 25.0, "total50": 26.0, "daily10": 5.2},
+            "2/2": {"absCases": 17, "behCases": 0, "absScore": 8.0, "behScore": 25.0, "total50": 33.0, "daily10": 6.6},
+            "2/3": {"absCases": 15, "behCases": 0, "absScore": 10.0, "behScore": 25.0, "total50": 35.0, "daily10": 7.0},
+            "2/4": {"absCases": 32, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "2/5": {"absCases": 12, "behCases": 0, "absScore": 13.0, "behScore": 25.0, "total50": 38.0, "daily10": 7.6},
+            "3/1": {"absCases": 28, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/2": {"absCases": 30, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/3": {"absCases": 26, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/4": {"absCases": 24, "behCases": 0, "absScore": 1.0, "behScore": 25.0, "total50": 26.0, "daily10": 5.2},
+            "3/5": {"absCases": 28, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0}
+          },
+          "4": {
+            "1/1": {"absCases": 8, "behCases": 0, "absScore": 17.0, "behScore": 25.0, "total50": 42.0, "daily10": 8.4},
+            "1/2": {"absCases": 6, "behCases": 0, "absScore": 19.0, "behScore": 25.0, "total50": 44.0, "daily10": 8.8},
+            "1/3": {"absCases": 12, "behCases": 0, "absScore": 13.0, "behScore": 25.0, "total50": 38.0, "daily10": 7.6},
+            "1/4": {"absCases": 15, "behCases": 0, "absScore": 10.0, "behScore": 25.0, "total50": 35.0, "daily10": 7.0},
+            "1/5": {"absCases": 24, "behCases": 0, "absScore": 1.0, "behScore": 25.0, "total50": 26.0, "daily10": 5.2},
+            "2/1": {"absCases": 27, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "2/2": {"absCases": 26, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "2/3": {"absCases": 20, "behCases": 4, "absScore": 5.0, "behScore": 21.0, "total50": 26.0, "daily10": 5.2},
+            "2/4": {"absCases": 39, "behCases": 1, "absScore": 0.0, "behScore": 24.0, "total50": 24.0, "daily10": 4.8},
+            "2/5": {"absCases": 19, "behCases": 1, "absScore": 6.0, "behScore": 24.0, "total50": 30.0, "daily10": 6.0},
+            "3/1": {"absCases": 31, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/2": {"absCases": 30, "behCases": 1, "absScore": 0.0, "behScore": 24.0, "total50": 24.0, "daily10": 4.8},
+            "3/3": {"absCases": 30, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/4": {"absCases": 21, "behCases": 0, "absScore": 4.0, "behScore": 25.0, "total50": 29.0, "daily10": 5.8},
+            "3/5": {"absCases": 31, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0}
+          }
+        },
+        "5": {
+          "1": {
+            "1/1": {"absCases": 11, "behCases": 0, "absScore": 14.0, "behScore": 25.0, "total50": 39.0, "daily10": 7.8},
+            "1/2": {"absCases": 13, "behCases": 0, "absScore": 12.0, "behScore": 25.0, "total50": 37.0, "daily10": 7.4},
+            "1/3": {"absCases": 9, "behCases": 0, "absScore": 16.0, "behScore": 25.0, "total50": 41.0, "daily10": 8.2},
+            "1/4": {"absCases": 9, "behCases": 0, "absScore": 16.0, "behScore": 25.0, "total50": 41.0, "daily10": 8.2},
+            "1/5": {"absCases": 10, "behCases": 0, "absScore": 15.0, "behScore": 25.0, "total50": 40.0, "daily10": 8.0},
+            "2/1": {"absCases": 39, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "2/2": {"absCases": 19, "behCases": 0, "absScore": 6.0, "behScore": 25.0, "total50": 31.0, "daily10": 6.2},
+            "2/3": {"absCases": 21, "behCases": 0, "absScore": 4.0, "behScore": 25.0, "total50": 29.0, "daily10": 5.8},
+            "2/4": {"absCases": 19, "behCases": 0, "absScore": 6.0, "behScore": 25.0, "total50": 31.0, "daily10": 6.2},
+            "2/5": {"absCases": 13, "behCases": 0, "absScore": 12.0, "behScore": 25.0, "total50": 37.0, "daily10": 7.4},
+            "3/1": {"absCases": 25, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/2": {"absCases": 22, "behCases": 0, "absScore": 3.0, "behScore": 25.0, "total50": 28.0, "daily10": 5.6},
+            "3/3": {"absCases": 13, "behCases": 0, "absScore": 12.0, "behScore": 25.0, "total50": 37.0, "daily10": 7.4},
+            "3/4": {"absCases": 23, "behCases": 0, "absScore": 2.0, "behScore": 25.0, "total50": 27.0, "daily10": 5.4},
+            "3/5": {"absCases": 29, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0}
+          },
+          "2": {
+            "1/1": {"absCases": 6, "behCases": 0, "absScore": 19.0, "behScore": 25.0, "total50": 44.0, "daily10": 8.8},
+            "1/2": {"absCases": 5, "behCases": 0, "absScore": 20.0, "behScore": 25.0, "total50": 45.0, "daily10": 9.0},
+            "1/3": {"absCases": 7, "behCases": 0, "absScore": 18.0, "behScore": 25.0, "total50": 43.0, "daily10": 8.6},
+            "1/4": {"absCases": 8, "behCases": 0, "absScore": 17.0, "behScore": 25.0, "total50": 42.0, "daily10": 8.4},
+            "1/5": {"absCases": 7, "behCases": 0, "absScore": 18.0, "behScore": 25.0, "total50": 43.0, "daily10": 8.6},
+            "2/1": {"absCases": 36, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "2/2": {"absCases": 28, "behCases": 7, "absScore": 0.0, "behScore": 18.0, "total50": 18.0, "daily10": 3.6},
+            "2/3": {"absCases": 29, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "2/4": {"absCases": 31, "behCases": 2, "absScore": 0.0, "behScore": 23.0, "total50": 23.0, "daily10": 4.6},
+            "2/5": {"absCases": 29, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/1": {"absCases": 18, "behCases": 2, "absScore": 7.0, "behScore": 23.0, "total50": 30.0, "daily10": 6.0},
+            "3/2": {"absCases": 19, "behCases": 4, "absScore": 6.0, "behScore": 21.0, "total50": 27.0, "daily10": 5.4},
+            "3/3": {"absCases": 19, "behCases": 0, "absScore": 6.0, "behScore": 25.0, "total50": 31.0, "daily10": 6.2},
+            "3/4": {"absCases": 10, "behCases": 2, "absScore": 15.0, "behScore": 23.0, "total50": 38.0, "daily10": 7.6},
+            "3/5": {"absCases": 12, "behCases": 3, "absScore": 13.0, "behScore": 22.0, "total50": 35.0, "daily10": 7.0}
+          },
+          "3": {
+            "1/1": {"absCases": 0, "behCases": 0, "absScore": 25.0, "behScore": 25.0, "total50": 50.0, "daily10": 10.0},
+            "1/2": {"absCases": 0, "behCases": 0, "absScore": 25.0, "behScore": 25.0, "total50": 50.0, "daily10": 10.0},
+            "1/3": {"absCases": 0, "behCases": 0, "absScore": 25.0, "behScore": 25.0, "total50": 50.0, "daily10": 10.0},
+            "1/4": {"absCases": 0, "behCases": 0, "absScore": 25.0, "behScore": 25.0, "total50": 50.0, "daily10": 10.0},
+            "1/5": {"absCases": 0, "behCases": 0, "absScore": 25.0, "behScore": 25.0, "total50": 50.0, "daily10": 10.0},
+            "2/1": {"absCases": 18, "behCases": 0, "absScore": 7.0, "behScore": 25.0, "total50": 32.0, "daily10": 6.4},
+            "2/2": {"absCases": 18, "behCases": 1, "absScore": 7.0, "behScore": 24.0, "total50": 31.0, "daily10": 6.2},
+            "2/3": {"absCases": 9, "behCases": 0, "absScore": 16.0, "behScore": 25.0, "total50": 41.0, "daily10": 8.2},
+            "2/4": {"absCases": 34, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "2/5": {"absCases": 9, "behCases": 0, "absScore": 16.0, "behScore": 25.0, "total50": 41.0, "daily10": 8.2},
+            "3/1": {"absCases": 27, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/2": {"absCases": 30, "behCases": 2, "absScore": 0.0, "behScore": 23.0, "total50": 23.0, "daily10": 4.6},
+            "3/3": {"absCases": 43, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/4": {"absCases": 22, "behCases": 3, "absScore": 3.0, "behScore": 22.0, "total50": 25.0, "daily10": 5.0},
+            "3/5": {"absCases": 35, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0}
+          },
+          "4": {
+            "1/1": {"absCases": 0, "behCases": 0, "absScore": 25.0, "behScore": 25.0, "total50": 50.0, "daily10": 10.0},
+            "1/2": {"absCases": 0, "behCases": 0, "absScore": 25.0, "behScore": 25.0, "total50": 50.0, "daily10": 10.0},
+            "1/3": {"absCases": 0, "behCases": 0, "absScore": 25.0, "behScore": 25.0, "total50": 50.0, "daily10": 10.0},
+            "1/4": {"absCases": 2, "behCases": 0, "absScore": 23.0, "behScore": 25.0, "total50": 48.0, "daily10": 9.6},
+            "1/5": {"absCases": 0, "behCases": 0, "absScore": 25.0, "behScore": 25.0, "total50": 50.0, "daily10": 10.0},
+            "2/1": {"absCases": 34, "behCases": 1, "absScore": 0.0, "behScore": 24.0, "total50": 24.0, "daily10": 4.8},
+            "2/2": {"absCases": 18, "behCases": 0, "absScore": 7.0, "behScore": 25.0, "total50": 32.0, "daily10": 6.4},
+            "2/3": {"absCases": 21, "behCases": 0, "absScore": 4.0, "behScore": 25.0, "total50": 29.0, "daily10": 5.8},
+            "2/4": {"absCases": 29, "behCases": 3, "absScore": 0.0, "behScore": 22.0, "total50": 22.0, "daily10": 4.4},
+            "2/5": {"absCases": 13, "behCases": 0, "absScore": 12.0, "behScore": 25.0, "total50": 37.0, "daily10": 7.4},
+            "3/1": {"absCases": 44, "behCases": 1, "absScore": 0.0, "behScore": 24.0, "total50": 24.0, "daily10": 4.8},
+            "3/2": {"absCases": 34, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/3": {"absCases": 22, "behCases": 1, "absScore": 3.0, "behScore": 24.0, "total50": 27.0, "daily10": 5.4},
+            "3/4": {"absCases": 21, "behCases": 0, "absScore": 4.0, "behScore": 25.0, "total50": 29.0, "daily10": 5.8},
+            "3/5": {"absCases": 25, "behCases": 1, "absScore": 0.0, "behScore": 24.0, "total50": 24.0, "daily10": 4.8}
+          }
+        },
+        "6": {
+          "1": {
+            "1/1": {"absCases": 5, "behCases": 0, "absScore": 20.0, "behScore": 25.0, "total50": 45.0, "daily10": 9.0},
+            "1/2": {"absCases": 3, "behCases": 0, "absScore": 22.0, "behScore": 25.0, "total50": 47.0, "daily10": 9.4},
+            "1/3": {"absCases": 2, "behCases": 0, "absScore": 23.0, "behScore": 25.0, "total50": 48.0, "daily10": 9.6},
+            "1/4": {"absCases": 4, "behCases": 0, "absScore": 21.0, "behScore": 25.0, "total50": 46.0, "daily10": 9.2},
+            "1/5": {"absCases": 3, "behCases": 0, "absScore": 22.0, "behScore": 25.0, "total50": 47.0, "daily10": 9.4},
+            "2/1": {"absCases": 35, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "2/2": {"absCases": 27, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "2/3": {"absCases": 26, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "2/4": {"absCases": 25, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "2/5": {"absCases": 14, "behCases": 0, "absScore": 11.0, "behScore": 25.0, "total50": 36.0, "daily10": 7.2},
+            "3/1": {"absCases": 26, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/2": {"absCases": 24, "behCases": 8, "absScore": 1.0, "behScore": 17.0, "total50": 18.0, "daily10": 3.6},
+            "3/3": {"absCases": 28, "behCases": 1, "absScore": 0.0, "behScore": 24.0, "total50": 24.0, "daily10": 4.8},
+            "3/4": {"absCases": 20, "behCases": 1, "absScore": 5.0, "behScore": 24.0, "total50": 29.0, "daily10": 5.8},
+            "3/5": {"absCases": 21, "behCases": 2, "absScore": 4.0, "behScore": 23.0, "total50": 27.0, "daily10": 5.4}
+          },
+          "2": {
+            "1/1": {"absCases": 0, "behCases": 0, "absScore": 25.0, "behScore": 25.0, "total50": 50.0, "daily10": 10.0},
+            "1/2": {"absCases": 0, "behCases": 0, "absScore": 25.0, "behScore": 25.0, "total50": 50.0, "daily10": 10.0},
+            "1/3": {"absCases": 2, "behCases": 0, "absScore": 23.0, "behScore": 25.0, "total50": 48.0, "daily10": 9.6},
+            "1/4": {"absCases": 2, "behCases": 0, "absScore": 23.0, "behScore": 25.0, "total50": 48.0, "daily10": 9.6},
+            "1/5": {"absCases": 0, "behCases": 0, "absScore": 25.0, "behScore": 25.0, "total50": 50.0, "daily10": 10.0},
+            "2/1": {"absCases": 32, "behCases": 1, "absScore": 0.0, "behScore": 24.0, "total50": 24.0, "daily10": 4.8},
+            "2/2": {"absCases": 32, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "2/3": {"absCases": 35, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "2/4": {"absCases": 24, "behCases": 0, "absScore": 1.0, "behScore": 25.0, "total50": 26.0, "daily10": 5.2},
+            "2/5": {"absCases": 33, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/1": {"absCases": 12, "behCases": 0, "absScore": 13.0, "behScore": 25.0, "total50": 38.0, "daily10": 7.6},
+            "3/2": {"absCases": 11, "behCases": 0, "absScore": 14.0, "behScore": 25.0, "total50": 39.0, "daily10": 7.8},
+            "3/3": {"absCases": 10, "behCases": 0, "absScore": 15.0, "behScore": 25.0, "total50": 40.0, "daily10": 8.0},
+            "3/4": {"absCases": 8, "behCases": 0, "absScore": 17.0, "behScore": 25.0, "total50": 42.0, "daily10": 8.4},
+            "3/5": {"absCases": 4, "behCases": 0, "absScore": 21.0, "behScore": 25.0, "total50": 46.0, "daily10": 9.2}
+          }
+        },
+        "7": null
+      },
+      "hajer1": {
+        "3": {
+          "2": {
+            "1/1": {"absCases": 2, "behCases": 0, "absScore": 23.0, "behScore": 25.0, "total50": 48.0, "daily10": 9.6},
+            "1/2": {"absCases": 13, "behCases": 0, "absScore": 12.0, "behScore": 25.0, "total50": 37.0, "daily10": 7.4},
+            "2/1": {"absCases": 5, "behCases": 0, "absScore": 20.0, "behScore": 25.0, "total50": 45.0, "daily10": 9.0},
+            "3/1": {"absCases": 2, "behCases": 0, "absScore": 23.0, "behScore": 25.0, "total50": 48.0, "daily10": 9.6},
+            "3/2": {"absCases": 5, "behCases": 0, "absScore": 20.0, "behScore": 25.0, "total50": 45.0, "daily10": 9.0}
+          },
+          "3": {
+            "1/1": {"absCases": 17, "behCases": 0, "absScore": 8.0, "behScore": 25.0, "total50": 33.0, "daily10": 6.6},
+            "1/2": {"absCases": 11, "behCases": 0, "absScore": 14.0, "behScore": 25.0, "total50": 39.0, "daily10": 7.8},
+            "2/1": {"absCases": 11, "behCases": 0, "absScore": 14.0, "behScore": 25.0, "total50": 39.0, "daily10": 7.8},
+            "3/1": {"absCases": 9, "behCases": 0, "absScore": 16.0, "behScore": 25.0, "total50": 41.0, "daily10": 8.2},
+            "3/2": {"absCases": 3, "behCases": 0, "absScore": 22.0, "behScore": 25.0, "total50": 47.0, "daily10": 9.4}
+          },
+          "4": {
+            "1/1": {"absCases": 7, "behCases": 0, "absScore": 18.0, "behScore": 25.0, "total50": 43.0, "daily10": 8.6},
+            "1/2": {"absCases": 17, "behCases": 0, "absScore": 8.0, "behScore": 25.0, "total50": 33.0, "daily10": 6.6},
+            "2/1": {"absCases": 18, "behCases": 0, "absScore": 7.0, "behScore": 25.0, "total50": 32.0, "daily10": 6.4},
+            "3/1": {"absCases": 7, "behCases": 0, "absScore": 18.0, "behScore": 25.0, "total50": 43.0, "daily10": 8.6},
+            "3/2": {"absCases": 4, "behCases": 0, "absScore": 21.0, "behScore": 25.0, "total50": 46.0, "daily10": 9.2}
+          }
+        },
+        "4": {
+          "1": {
+            "1/1": {"absCases": 2, "behCases": 0, "absScore": 23.0, "behScore": 25.0, "total50": 48.0, "daily10": 9.6},
+            "1/2": {"absCases": 6, "behCases": 0, "absScore": 19.0, "behScore": 25.0, "total50": 44.0, "daily10": 8.8},
+            "2/1": {"absCases": 11, "behCases": 3, "absScore": 14.0, "behScore": 22.0, "total50": 36.0, "daily10": 7.2},
+            "3/1": {"absCases": 5, "behCases": 0, "absScore": 20.0, "behScore": 25.0, "total50": 45.0, "daily10": 9.0},
+            "3/2": {"absCases": 2, "behCases": 2, "absScore": 23.0, "behScore": 23.0, "total50": 46.0, "daily10": 9.2}
+          },
+          "2": {
+            "1/1": {"absCases": 1, "behCases": 0, "absScore": 24.0, "behScore": 25.0, "total50": 49.0, "daily10": 9.8},
+            "1/2": {"absCases": 1, "behCases": 0, "absScore": 24.0, "behScore": 25.0, "total50": 49.0, "daily10": 9.8},
+            "2/1": {"absCases": 12, "behCases": 0, "absScore": 13.0, "behScore": 25.0, "total50": 38.0, "daily10": 7.6},
+            "3/1": {"absCases": 5, "behCases": 0, "absScore": 20.0, "behScore": 25.0, "total50": 45.0, "daily10": 9.0},
+            "3/2": {"absCases": 4, "behCases": 0, "absScore": 21.0, "behScore": 25.0, "total50": 46.0, "daily10": 9.2}
+          },
+          "3": {
+            "1/1": {"absCases": 12, "behCases": 0, "absScore": 13.0, "behScore": 25.0, "total50": 38.0, "daily10": 7.6},
+            "1/2": {"absCases": 8, "behCases": 0, "absScore": 17.0, "behScore": 25.0, "total50": 42.0, "daily10": 8.4},
+            "2/1": {"absCases": 23, "behCases": 0, "absScore": 2.0, "behScore": 25.0, "total50": 27.0, "daily10": 5.4},
+            "3/1": {"absCases": 18, "behCases": 0, "absScore": 7.0, "behScore": 25.0, "total50": 32.0, "daily10": 6.4},
+            "3/2": {"absCases": 7, "behCases": 0, "absScore": 18.0, "behScore": 25.0, "total50": 43.0, "daily10": 8.6}
+          },
+          "4": {
+            "1/1": {"absCases": 6, "behCases": 0, "absScore": 19.0, "behScore": 25.0, "total50": 44.0, "daily10": 8.8},
+            "1/2": {"absCases": 7, "behCases": 0, "absScore": 18.0, "behScore": 25.0, "total50": 43.0, "daily10": 8.6},
+            "2/1": {"absCases": 25, "behCases": 0, "absScore": 0.0, "behScore": 25.0, "total50": 25.0, "daily10": 5.0},
+            "3/1": {"absCases": 15, "behCases": 0, "absScore": 10.0, "behScore": 25.0, "total50": 35.0, "daily10": 7.0},
+            "3/2": {"absCases": 17, "behCases": 0, "absScore": 8.0, "behScore": 25.0, "total50": 33.0, "daily10": 6.6}
+          }
+        },
+        "5": {
+          "1": {
+            "1/1": {"absCases": 7, "behCases": 0, "absScore": 18.0, "behScore": 25.0, "total50": 43.0, "daily10": 8.6},
+            "1/2": {"absCases": 7, "behCases": 0, "absScore": 18.0, "behScore": 25.0, "total50": 43.0, "daily10": 8.6},
+            "2/1": {"absCases": 7, "behCases": 0, "absScore": 18.0, "behScore": 25.0, "total50": 43.0, "daily10": 8.6},
+            "3/1": {"absCases": 8, "behCases": 0, "absScore": 17.0, "behScore": 25.0, "total50": 42.0, "daily10": 8.4},
+            "3/2": {"absCases": 4, "behCases": 0, "absScore": 21.0, "behScore": 25.0, "total50": 46.0, "daily10": 9.2}
+          },
+          "2": {
+            "1/1": {"absCases": 7, "behCases": 0, "absScore": 18.0, "behScore": 25.0, "total50": 43.0, "daily10": 8.6},
+            "1/2": {"absCases": 3, "behCases": 0, "absScore": 22.0, "behScore": 25.0, "total50": 47.0, "daily10": 9.4},
+            "2/1": {"absCases": 8, "behCases": 0, "absScore": 17.0, "behScore": 25.0, "total50": 42.0, "daily10": 8.4},
+            "3/1": {"absCases": 4, "behCases": 0, "absScore": 21.0, "behScore": 25.0, "total50": 46.0, "daily10": 9.2},
+            "3/2": {"absCases": 8, "behCases": 0, "absScore": 17.0, "behScore": 25.0, "total50": 42.0, "daily10": 8.4}
+          },
+          "3": {
+            "1/1": {"absCases": 19, "behCases": 0, "absScore": 6.0, "behScore": 25.0, "total50": 31.0, "daily10": 6.2},
+            "1/2": {"absCases": 2, "behCases": 0, "absScore": 23.0, "behScore": 25.0, "total50": 48.0, "daily10": 9.6},
+            "2/1": {"absCases": 21, "behCases": 0, "absScore": 4.0, "behScore": 25.0, "total50": 29.0, "daily10": 5.8},
+            "3/1": {"absCases": 11, "behCases": 0, "absScore": 14.0, "behScore": 25.0, "total50": 39.0, "daily10": 7.8},
+            "3/2": {"absCases": 3, "behCases": 0, "absScore": 22.0, "behScore": 25.0, "total50": 47.0, "daily10": 9.4}
+          },
+          "4": {
+            "1/1": {"absCases": 8, "behCases": 0, "absScore": 17.0, "behScore": 25.0, "total50": 42.0, "daily10": 8.4},
+            "1/2": {"absCases": 6, "behCases": 0, "absScore": 19.0, "behScore": 25.0, "total50": 44.0, "daily10": 8.8},
+            "2/1": {"absCases": 19, "behCases": 0, "absScore": 6.0, "behScore": 25.0, "total50": 31.0, "daily10": 6.2},
+            "3/1": {"absCases": 11, "behCases": 1, "absScore": 14.0, "behScore": 24.0, "total50": 38.0, "daily10": 7.6},
+            "3/2": {"absCases": 9, "behCases": 0, "absScore": 16.0, "behScore": 25.0, "total50": 41.0, "daily10": 8.2}
+          }
+        },
+        "6": {
+          "1": {
+            "1/1": {"absCases": 2, "behCases": 1, "absScore": 23.0, "behScore": 24.0, "total50": 47.0, "daily10": 9.4},
+            "1/2": {"absCases": 1, "behCases": 2, "absScore": 24.0, "behScore": 23.0, "total50": 47.0, "daily10": 9.4},
+            "2/1": {"absCases": 20, "behCases": 2, "absScore": 5.0, "behScore": 23.0, "total50": 28.0, "daily10": 5.6},
+            "3/1": {"absCases": 3, "behCases": 2, "absScore": 22.0, "behScore": 23.0, "total50": 45.0, "daily10": 9.0},
+            "3/2": {"absCases": 1, "behCases": 4, "absScore": 24.0, "behScore": 21.0, "total50": 45.0, "daily10": 9.0}
+          },
+          "2": {
+            "1/1": {"absCases": 0, "behCases": 0, "absScore": 25.0, "behScore": 25.0, "total50": 50.0, "daily10": 10.0},
+            "1/2": {"absCases": 0, "behCases": 0, "absScore": 25.0, "behScore": 25.0, "total50": 50.0, "daily10": 10.0},
+            "2/1": {"absCases": 13, "behCases": 0, "absScore": 12.0, "behScore": 25.0, "total50": 37.0, "daily10": 7.4},
+            "3/1": {"absCases": 0, "behCases": 0, "absScore": 25.0, "behScore": 25.0, "total50": 50.0, "daily10": 10.0},
+            "3/2": {"absCases": 0, "behCases": 2, "absScore": 25.0, "behScore": 23.0, "total50": 48.0, "daily10": 9.6}
+          }
+        },
+        "7": null
       }
+    };
 
-      const mNum = Number(monthKey);
-      const mObj = school.months[mNum];
-      if (!mObj || !mObj.recorded) {
-        return { recorded: false, weeks: 0, rows: [], avgTotal: 0, avgDaily: 0, totalAbs: 0, totalVio: 0, schoolDelta: null };
-      }
+    let state = {
+      school: 'hofuf12',
+      page: 'home',
+      readOnly: false,
+      data: JSON.parse(JSON.stringify(DEFAULT_DATA))
+    };
 
-      const prevMonth = mNum > 3 ? getMonthComputedData(schoolId, String(mNum - 1)) : null;
-      const prevMap = {};
-      if (prevMonth && prevMonth.recorded) {
-        prevMonth.rows.forEach(r => { prevMap[r.code] = r.total; });
-      }
-
-      const rows = school.classes.map(c => {
-        const r = mObj.records[c.code] || { abs: 0, vio: 0 };
-        const sc = calculateClassScore(r.abs, r.vio, mObj.weeks);
-        const delta = prevMap[c.code] !== undefined ? Number((sc.total - prevMap[c.code]).toFixed(2)) : null;
-        return { ...c, abs: r.abs, vio: r.vio, ...sc, delta };
-      });
-
-      const avgTotal = Number((rows.reduce((s, r) => s + r.total, 0) / rows.length).toFixed(2));
-      const avgDaily = Number((avgTotal / 5).toFixed(2));
-      const totalAbs = rows.reduce((s, r) => s + r.abs, 0);
-      const totalVio = rows.reduce((s, r) => s + r.vio, 0);
-      const schoolDelta = (prevMonth && prevMonth.recorded) ? Number((avgTotal - prevMonth.avgTotal).toFixed(2)) : null;
-
-      return { recorded: true, weeks: mObj.weeks, rows, avgTotal, avgDaily, totalAbs, totalVio, schoolDelta };
+    function normalizeDigits(str) {
+      return String(str || '')
+        .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
+        .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776));
     }
 
-    function getStageChampions(rows) {
-      const stages = ['أول متوسط', 'ثاني متوسط', 'ثالث متوسط'];
-      return stages.map(stage => {
-        const stageRows = rows.filter(r => r.grade === stage);
-        if (!stageRows.length) return null;
-        const maxScore = Math.max(...stageRows.map(r => r.total));
-        const winners = stageRows.filter(r => r.total === maxScore);
-        return {
-          stage,
-          winners: winners.map(w => w.code).join(' و '),
-          total: maxScore,
-          daily: winners[0].daily
-        };
-      }).filter(Boolean);
+    function dayToWeek(dayNum) {
+      const d = Number(dayNum) || 1;
+      if (d <= 7) return 1;
+      if (d <= 14) return 2;
+      if (d <= 21) return 3;
+      return 4;
     }
 
-    // =========================================================================
-    // 3. إدارة التبديل بين المدارس والتبويبات والأشهر وتواريخ الطباعة
-    // =========================================================================
-    function showToast(title, msg, icon = '✨') {
-      const box = document.getElementById('toastBox');
-      document.getElementById('toastTitle').textContent = title;
-      document.getElementById('toastMsg').textContent = msg;
-      document.getElementById('toastIcon').textContent = icon;
-      box.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3800);
+    function parseHijriMonthDay(rawVal) {
+      const s = normalizeDigits(String(rawVal || '')).trim();
+      if (!s) return null;
+
+      // صيغ مثل 1448/06/05 أو 1448-06-05
+      let m = s.match(/\b144\d[\/\-](\d{1,2})[\/\-](\d{1,2})\b/);
+      if (m) return { month: Number(m[1]), day: Number(m[2]) };
+
+      // صيغ مثل 05/06/1448 أو 5-6-1448
+      m = s.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-]144\d\b/);
+      if (m) return { month: Number(m[2]), day: Number(m[1]) };
+
+      return null;
     }
 
-    function selectSchool(schoolId) {
-      currentSchoolId = schoolId;
-      const btnH12 = document.getElementById('btn-school-hofuf12');
-      const btnHj1 = document.getElementById('btn-school-hajer1');
+    function detectGradeNumber(text) {
+      const s = normalizeDigits(String(text || '')).trim();
+      if (!s || s === '-- اختر --') return null;
+      if (s.includes('الأول') || s.includes('اول') || /^1\b/.test(s)) return 1;
+      if (s.includes('الثاني') || s.includes('ثاني') || /^2\b/.test(s)) return 2;
+      if (s.includes('الثالث') || s.includes('ثالث') || /^3\b/.test(s)) return 3;
+      return null;
+    }
 
-      if (schoolId === 'hofuf12') {
-        btnH12.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-400 text-emerald-950 shadow';
-        btnHj1.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-emerald-100 hover:text-white';
-      } else {
-        btnHj1.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-400 text-emerald-950 shadow';
-        btnH12.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-emerald-100 hover:text-white';
+    function resolveClassId(rawClassVal, rawGradeVal, validClassesSet) {
+      const cStr = normalizeDigits(String(rawClassVal || '')).trim();
+      const gStr = normalizeDigits(String(rawGradeVal || '')).trim();
+      if (!cStr || cStr === '-- اختر --') return null;
+
+      // صيغة مباشرة مثل 1/1 أو 2/5
+      const slashMatch = cStr.match(/\b([1-3])\s*[\/\-\\]\s*(\d{1,2})\b/);
+      if (slashMatch) {
+        const cid = `${Number(slashMatch[1])}/${Number(slashMatch[2])}`;
+        if (validClassesSet.has(cid)) return cid;
       }
 
-      document.getElementById('principalNameInput').value = SCHOOLS_DATA[schoolId].principal;
-      renderAll();
-      showToast('تم التبديل بين المدارس', `عرض بيانات: ${SCHOOLS_DATA[schoolId].name}`, '🏫');
-    }
-
-    function switchTab(tabId) {
-      if (isLockedMode && tabId === 'noor') return;
-      ['dashboard', 'reports', 'arena', 'noor'].forEach(t => {
-        document.getElementById(`view-${t}`).classList.add('hidden');
-        const btn = document.getElementById(`tab-${t}`);
-        if (btn) {
-          btn.className = 'tab-btn px-4 py-2 rounded-xl text-sm font-bold text-emerald-200 hover:bg-emerald-900/70 whitespace-nowrap transition';
+      // تحديد الصف من عمود الصف أو نص الفصل
+      const gNum = detectGradeNumber(gStr) || detectGradeNumber(cStr);
+      if (gNum) {
+        // إذا كان الفصل مكتوباً مثل "1/2" داخل نص الصف
+        const subSlash = cStr.match(/\b(\d{1,2})\s*[\/\-\\]\s*(\d{1,2})\b/);
+        if (subSlash) {
+          const cid = `${Number(subSlash[1])}/${Number(subSlash[2])}`;
+          if (validClassesSet.has(cid)) return cid;
         }
+        const numMatch = cStr.match(/(\d{1,2})\s*$/) || cStr.match(/\b(\d{1,2})\b/);
+        if (numMatch) {
+          const cid = `${gNum}/${Number(numMatch[1])}`;
+          if (validClassesSet.has(cid)) return cid;
+        }
+      }
+      return null;
+    }
+
+    function parseNumericCaseValue(rawVal) {
+      if (typeof rawVal === 'number') {
+        return Number.isFinite(rawVal) && rawVal > 0 ? rawVal : 0;
+      }
+      const s = normalizeDigits(String(rawVal || '')).trim();
+      if (!s || s === '-- اختر --' || s === '-' || s === '—') return 0;
+      const cleaned = s.replace(/[^\d.]/g, '');
+      const n = parseFloat(cleaned);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+
+    (function initReadOnlyFromHash() {
+      const h = window.location.hash || '';
+      if (h.startsWith('#ro=')) {
+        try {
+          const raw = decodeURIComponent(h.slice(4));
+          const jsonStr = decodeURIComponent(escape(atob(raw)));
+          const payload = JSON.parse(jsonStr);
+          if (payload && payload.school && Object.prototype.hasOwnProperty.call(payload, 'monthData')) {
+            state.readOnly = true;
+            state.school = SCHOOLS_META[payload.school] ? payload.school : 'hofuf12';
+            state.data[state.school][String(payload.month)] = payload.monthData;
+          }
+        } catch (e) {
+          console.warn('Read-only decode failed:', e);
+        }
+      }
+    })();
+
+    function applyReadOnlyUI() {
+      if (!state.readOnly) return;
+      document.getElementById('readOnlyBanner').classList.remove('hidden');
+      const uploadTab = document.getElementById('tab-upload');
+      if (uploadTab) uploadTab.classList.add('hidden');
+      if (state.page === 'upload') state.page = 'home';
+    }
+
+    function logMsg(msg) {
+      const box = document.getElementById('uploadLogBox');
+      if (!box) return;
+      const div = document.createElement('div');
+      div.textContent = `• ${msg}`;
+      box.prepend(div);
+    }
+
+    function switchSchool(schoolKey) {
+      if (!SCHOOLS_META[schoolKey]) return;
+      state.school = schoolKey;
+      const bH = document.getElementById('btnSchoolHofuf');
+      const bJ = document.getElementById('btnSchoolHajer');
+      if (schoolKey === 'hofuf12') {
+        bH.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-gold-400 text-royal-950 shadow';
+        bJ.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-emerald-100 hover:bg-royal-800/70';
+      } else {
+        bJ.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-gold-400 text-royal-950 shadow';
+        bH.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-emerald-100 hover:bg-royal-800/70';
+      }
+      renderAll();
+    }
+
+    function switchPage(pageKey) {
+      if (state.readOnly && pageKey === 'upload') return;
+      state.page = pageKey;
+      document.querySelectorAll('.page-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`page-${pageKey}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.className = 'nav-tab px-4 py-2.5 rounded-xl text-sm font-bold text-emerald-100 hover:bg-royal-800/80 transition';
       });
-      document.getElementById(`view-${tabId}`).classList.remove('hidden');
-      const activeBtn = document.getElementById(`tab-${tabId}`);
+      const activeBtn = document.getElementById(`tab-${pageKey}`);
       if (activeBtn) {
-        activeBtn.className = 'tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-emerald-700 text-white shadow-sm whitespace-nowrap transition';
+        activeBtn.className = 'nav-tab px-4 py-2.5 rounded-xl text-sm font-extrabold bg-white text-royal-900 shadow transition';
       }
-      if (tabId === 'reports') renderReportView();
-      if (tabId === 'arena') renderArena();
-      if (tabId === 'noor') renderNoorEditor();
-    }
-
-    function syncMonthSelection(monthVal) {
-      currentMonth = monthVal;
-      document.getElementById('dashMonthSelect').value = monthVal;
-      document.getElementById('reportMonthSelect').value = monthVal;
-
-      // ضبط تاريخ آخر يوم في الشهر تلقائياً إذا كان الوضع التلقائي مفعلاً
-      if (document.getElementById('reportDateMode').value === 'auto_end') {
-        document.getElementById('customPrintDateInput').value = HIJRI_MONTHS_META[monthVal].endDate;
-      }
-
+      if (pageKey === 'reports') onReportMonthChange();
       renderAll();
     }
 
-    function handleReportMonthChange(monthVal) {
-      syncMonthSelection(monthVal);
-    }
-
-    function handleDateModeChange() {
-      const mode = document.getElementById('reportDateMode').value;
-      const input = document.getElementById('customPrintDateInput');
-      if (mode === 'auto_end') {
-        input.value = HIJRI_MONTHS_META[currentMonth].endDate;
-        showToast('تم ضبط التاريخ تلقائياً', `تاريخ آخر يوم في الشهر: ${input.value}`, '📅');
-      } else {
-        input.focus();
-        input.select();
-        showToast('وضع التاريخ المخصص', 'يمكنكِ الآن كتابة أو اختيار أي يوم وتاريخ تريدينه للطباعة', '✍️');
-      }
-      updateReportHeaderAndFooter();
-    }
-
-    function applyNativeDate(isoDate) {
-      if (!isoDate) return;
-      const [y, m, d] = isoDate.split('-');
-      document.getElementById('reportDateMode').value = 'custom';
-      document.getElementById('customPrintDateInput').value = `${d} / ${m} / ${y}م`;
-      updateReportHeaderAndFooter();
-    }
-
-    function resetReportDefaults() {
-      document.getElementById('principalNameInput').value = 'أ. هيفاء الحبيل';
-      document.getElementById('reportDateMode').value = 'auto_end';
-      document.getElementById('customPrintDateInput').value = HIJRI_MONTHS_META[currentMonth].endDate;
-      updateReportHeaderAndFooter();
-      showToast('تمت الاستعادة', 'تمت استعادة اسم المديرة وتاريخ نهاية الشهر الافتراضي', '↺');
-    }
-
-    function updateReportHeaderAndFooter() {
-      const school = SCHOOLS_DATA[currentSchoolId];
-      const dateVal = document.getElementById('customPrintDateInput').value.trim() || HIJRI_MONTHS_META[currentMonth].endDate;
-      const principalVal = document.getElementById('principalNameInput').value.trim() || 'أ. هيفاء الحبيل';
-
-      document.getElementById('repPrintDateDisplay').textContent = dateVal;
-      document.getElementById('repFooterDateSpan').textContent = dateVal;
-      document.getElementById('repUnrecordedDateSpan').textContent = dateVal;
-      document.getElementById('repPrincipalNameDisplay').textContent = principalVal;
-      const dashPrincipalEl = document.getElementById('dashPrincipalBadge');
-      if (dashPrincipalEl) dashPrincipalEl.textContent = principalVal;
-      document.getElementById('repSchoolNameTop').textContent = `${school.name} — وكالة شؤون الطالبات`;
-      document.getElementById('repMonitorsList').innerHTML = school.monitorsHTML;
-    }
-
-    function triggerRoyalCelebration() {
-      if (typeof confetti === 'function') {
-        confetti({
-          particleCount: 85,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ['#047857', '#10b981', '#f59e0b', '#fbbf24', '#ffffff']
+    function getMonthlyAggregated(schoolKey, monthNum) {
+      const mObj = state.data[schoolKey][String(monthNum)];
+      if (!mObj) return null;
+      const weeks = Object.keys(mObj).map(Number).sort((a, b) => a - b);
+      if (!weeks.length) return null;
+      const classes = SCHOOLS_META[schoolKey].classes;
+      const result = {};
+      classes.forEach(cid => {
+        let sumAbsCases = 0, sumBehCases = 0, sumAbsScore = 0, sumBehScore = 0, sumTotal50 = 0;
+        weeks.forEach(w => {
+          const item = (mObj[String(w)] && mObj[String(w)][cid]) || { absCases: 0, behCases: 0, absScore: 25, behScore: 25, total50: 50, daily10: 10 };
+          sumAbsCases += item.absCases;
+          sumBehCases += item.behCases;
+          sumAbsScore += item.absScore;
+          sumBehScore += item.behScore;
+          sumTotal50 += item.total50;
         });
-      }
-      showToast('تهنئة أبطال الانضباط', 'نبارك للفصول الفائزة هذا التميز والانضباط المدرسي المشرف!', '🏆');
+        const n = weeks.length;
+        const avgAbs = +(sumAbsScore / n).toFixed(2);
+        const avgBeh = +(sumBehScore / n).toFixed(2);
+        const total50 = +(sumTotal50 / n).toFixed(2);
+        const daily10 = +(total50 / 5).toFixed(2);
+        result[cid] = { absCases: sumAbsCases, behCases: sumBehCases, absScore: avgAbs, behScore: avgBeh, total50, daily10, weeksCount: n };
+      });
+      return result;
     }
 
-    // =========================================================================
-    // 4. عرض لوحة المؤشرات والتقارير التفصيلية
-    // =========================================================================
-    function renderDashboard() {
-      const school = SCHOOLS_DATA[currentSchoolId];
-      document.getElementById('dashSchoolTitle').textContent = school.name;
-      document.getElementById('dashPrincipalBadge').textContent = document.getElementById('principalNameInput').value;
-      document.getElementById('dashMonitorsBadges').innerHTML = school.dashMonitorsBadgesHTML;
+    function compareClassEntries(entryA, entryB) {
+      const [cidA, a] = entryA;
+      const [cidB, b] = entryB;
+      if (b.total50 !== a.total50) return b.total50 - a.total50;
+      const incidentsA = a.absCases + a.behCases;
+      const incidentsB = b.absCases + b.behCases;
+      if (incidentsA !== incidentsB) return incidentsA - incidentsB;
+      if (b.absScore !== a.absScore) return b.absScore - a.absScore;
+      if (a.absCases !== b.absCases) return a.absCases - b.absCases;
+      return cidA.localeCompare(cidB, 'en', { numeric: true });
+    }
 
-      const data = getMonthComputedData(currentSchoolId, currentMonth);
-      const unrecAlert = document.getElementById('unrecordedAlert');
-      const recContent = document.getElementById('recordedDashboardContent');
+    function getMonthTopClass(schoolKey, monthNum) {
+      const agg = getMonthlyAggregated(schoolKey, monthNum);
+      if (!agg) return null;
+      const entries = Object.entries(agg);
+      if (!entries.length) return null;
+      const sorted = [...entries].sort(compareClassEntries);
+      const [cid, stats] = sorted[0];
+      const tiedCount = sorted.filter(([, v]) => v.total50 === stats.total50).length;
+      return { cid, stats, tiedCount };
+    }
 
-      if (!data.recorded) {
-        unrecAlert.classList.remove('hidden');
-        recContent.classList.add('hidden');
+    function selectMonthFromCard(monthNum) {
+      const sel = document.getElementById('homeMonthSelect');
+      if (sel) {
+        sel.value = String(monthNum);
+        renderHomePage();
+      }
+    }
+
+    function renderTicker() {
+      const sName = SCHOOLS_META[state.school].name;
+      const recordedMonths = [3, 4, 5, 6, 7].filter(m => getMonthlyAggregated(state.school, m) !== null);
+      const tickerEl = document.getElementById('tickerContent');
+      if (!recordedMonths.length) {
+        tickerEl.innerHTML = `<span>📌 ${sName} — لا توجد أشهر مرصودة بعد.</span>`;
         return;
       }
+      const perMonthItems = recordedMonths.map(m => {
+        const top = getMonthTopClass(state.school, m);
+        const shortMonth = MONTH_NAMES[m].split('(')[0].trim();
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-white border border-gold-300 text-royal-950 shadow-xs">🥇 ${shortMonth}: <strong class="text-royal-800">فصل ${top.cid}</strong> (${top.stats.total50}/50)</span>`;
+      }).join('');
+      tickerEl.innerHTML = `
+        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-royal-900 text-gold-300 text-xs">🏫 ${sName}</span>
+        ${perMonthItems}
+      `;
+    }
 
-      unrecAlert.classList.add('hidden');
-      recContent.classList.remove('hidden');
-
-      document.getElementById('kpiSchoolAvg').textContent = data.avgTotal.toFixed(2);
-      document.getElementById('kpiDailyAvg').textContent = `المعدل اليومي: ${data.avgDaily.toFixed(2)} / 10`;
-      document.getElementById('kpiTotalAbsence').textContent = data.totalAbs;
-      document.getElementById('kpiWeeksCount').textContent = `الأسابيع المرصودة: ${data.weeks} أسابيع`;
-      document.getElementById('kpiTotalViolations').textContent = data.totalVio;
-
-      const trendEl = document.getElementById('kpiTrendValue');
-      if (data.schoolDelta === null) {
-        trendEl.textContent = currentMonth === 'all' ? 'تراكمي 4 أشهر' : 'الشهر التأسيسي';
-        trendEl.className = 'text-xl font-black text-emerald-800';
-      } else if (data.schoolDelta >= 0) {
-        trendEl.textContent = `+${data.schoolDelta.toFixed(2)} نقطة ↑`;
-        trendEl.className = 'text-2xl font-black text-emerald-700';
-      } else {
-        trendEl.textContent = `${data.schoolDelta.toFixed(2)} نقطة ↓`;
-        trendEl.className = 'text-2xl font-black text-rose-700';
-      }
-
-      // بطاقات أبطال المراحل
-      const champs = getStageChampions(data.rows);
-      document.getElementById('championsGrid').innerHTML = champs.map(ch => `
-        <div class="emerald-gradient text-white rounded-2xl p-5 shadow-lg border-b-4 border-amber-400 flex items-center justify-between">
-          <div>
-            <span class="text-xs font-bold text-amber-300 bg-white/10 px-2.5 py-0.5 rounded-full">بطل ${ch.stage}</span>
-            <h4 class="text-2xl font-black text-white mt-2">فصل ${ch.winners}</h4>
-            <p class="text-xs text-emerald-100 mt-1">الدرجة: <strong class="text-amber-300">${ch.total.toFixed(2)} / 50</strong> (يومي: ${ch.daily.toFixed(2)}/10)</p>
+    function renderMonthlyLeadersStrip(selectedMonth) {
+      const grid = document.getElementById('monthlyLeadersGrid');
+      if (!grid) return;
+      grid.innerHTML = [3, 4, 5, 6, 7].map(m => {
+        const top = getMonthTopClass(state.school, m);
+        const isSelected = m === selectedMonth;
+        const shortMonth = MONTH_NAMES[m];
+        if (!top) {
+          return `
+            <div onclick="selectMonthFromCard(${m})" class="cursor-pointer rounded-2xl p-4 border ${isSelected ? 'border-2 border-royal-700 bg-amber-50/70' : 'border-dashed border-slate-300 bg-slate-50/70'} transition hover:border-gold-400">
+              <div class="flex items-center justify-between text-xs font-extrabold text-slate-500">
+                <span>${shortMonth}</span>
+                <span>⏳</span>
+              </div>
+              <div class="text-sm font-black text-slate-400 mt-3">لم يُرصد بعد</div>
+              <div class="text-[11px] font-semibold text-slate-400 mt-1">بانتظار رفع بيانات الشهر</div>
+            </div>
+          `;
+        }
+        const gNum = Number(top.cid.split('/')[0]);
+        const tieNote = top.tiedCount > 1
+          ? `<span class="block text-[10px] font-bold text-amber-800 mt-1">حُسم التعادل (${top.stats.absCases} غياب • ${top.stats.behCases} مخالفات)</span>`
+          : `<span class="block text-[10px] font-bold text-emerald-700 mt-1">${top.stats.absCases} غياب • ${top.stats.behCases} مخالفات</span>`;
+        return `
+          <div onclick="selectMonthFromCard(${m})" class="cursor-pointer rounded-2xl p-4 transition ${isSelected ? 'ring-2 ring-royal-700 bg-gradient-to-b from-gold-100/80 to-white border border-gold-400 shadow-md' : 'bg-gradient-to-b from-white to-emerald-50/50 border border-emerald-200 hover:border-gold-400'}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-black text-royal-900">${shortMonth}</span>
+              <span class="text-base">🥇</span>
+            </div>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span class="text-xl font-black text-royal-950">فصل ${top.cid}</span>
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-royal-900 text-gold-300">${GRADE_NAMES[gNum]}</span>
+            </div>
+            <div class="mt-2 flex items-center justify-between text-xs font-extrabold text-emerald-900">
+              <span>${top.stats.total50} / 50</span>
+              <span class="text-gold-700">يومي: ${top.stats.daily10}/10</span>
+            </div>
+            ${tieNote}
           </div>
-          <div class="text-4xl">🏆</div>
-        </div>
-      `).join('');
-
-      // جدول ترتيب الفصول
-      const sorted = [...data.rows].sort((a, b) => b.total - a.total);
-      document.getElementById('dashboardTableBody').innerHTML = sorted.map((r, idx) => {
-        const rankBadge = idx === 0 ? '🥇 1' : idx === 1 ? '🥈 2' : idx === 2 ? '🥉 3' : `${idx + 1}`;
-        let deltaHtml = '<span class="text-slate-400">—</span>';
-        if (r.delta !== null) {
-          deltaHtml = r.delta >= 0
-            ? `<span class="text-emerald-700 font-bold">+${r.delta.toFixed(2)} ↑</span>`
-            : `<span class="text-rose-700 font-bold">${r.delta.toFixed(2)} ↓</span>`;
-        }
-        return `
-          <tr class="hover:bg-emerald-50/70 transition">
-            <td class="py-3 px-4 font-black text-emerald-950">${rankBadge}</td>
-            <td class="py-3 px-4 font-black text-emerald-900">${r.code}</td>
-            <td class="py-3 px-4 text-slate-700 font-semibold">${r.grade}</td>
-            <td class="py-3 px-4 text-center font-bold">${r.abs}</td>
-            <td class="py-3 px-4 text-center font-bold">${r.vio}</td>
-            <td class="py-3 px-4 text-center font-bold text-emerald-800">${r.att.toFixed(2)}</td>
-            <td class="py-3 px-4 text-center font-bold text-emerald-800">${r.beh.toFixed(2)}</td>
-            <td class="py-3 px-4 text-center font-black bg-amber-50 text-amber-900">${r.total.toFixed(2)}</td>
-            <td class="py-3 px-4 text-center font-bold text-slate-700">${r.daily.toFixed(2)}</td>
-            <td class="py-3 px-4 text-center">${deltaHtml}</td>
-          </tr>
         `;
       }).join('');
     }
 
-    function renderReportView() {
-      updateReportHeaderAndFooter();
-      const meta = HIJRI_MONTHS_META[currentMonth];
-      document.getElementById('repPeriodSubtitle').textContent = meta.name;
+    function renderHomePage() {
+      const meta = SCHOOLS_META[state.school];
+      document.getElementById('homeSchoolTitle').textContent = meta.name;
+      document.getElementById('homeMonitorsList').innerHTML = meta.monitors.map(m =>
+        `<span class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-royal-900 text-xs font-extrabold">🛡️ ${m}</span>`
+      ).join('');
 
-      const data = getMonthComputedData(currentSchoolId, currentMonth);
-      const unrecBox = document.getElementById('repUnrecordedBox');
-      const recBody = document.getElementById('repRecordedBody');
+      const mSel = Number(document.getElementById('homeMonthSelect').value);
+      renderMonthlyLeadersStrip(mSel);
+      const agg = getMonthlyAggregated(state.school, mSel);
+      const statusBadge = document.getElementById('homeMonthStatusBadge');
+      const kpiGrid = document.getElementById('homeKpiGrid');
+      const champGrid = document.getElementById('championsGrid');
+      const rankBox = document.getElementById('homeRankingContainer');
 
-      if (!data.recorded) {
-        document.getElementById('repWeeksDisplay').textContent = 'حالة الرصد: لم يُرصد بعد';
-        unrecBox.classList.remove('hidden');
-        recBody.classList.add('hidden');
+      if (!agg) {
+        statusBadge.textContent = 'لم يتم الرصد بعد';
+        statusBadge.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-900';
+        kpiGrid.innerHTML = `<div class="glass-card rounded-2xl p-4 col-span-full text-center text-slate-600 font-bold">⏳ ${MONTH_NAMES[mSel]} لم يتم رصده بعد لـ ${meta.name} (لا توجد بيانات وهمية).</div>`;
+        champGrid.innerHTML = [1, 2, 3].map(g => `
+          <div class="glass-card rounded-2xl p-5 text-center border-t-4 border-t-slate-300">
+            <div class="text-sm font-extrabold text-slate-500">بطل ${GRADE_NAMES[g]}</div>
+            <div class="text-lg font-black text-slate-400 mt-2">لم يُرصد بعد</div>
+          </div>`).join('');
+        rankBox.innerHTML = `<div class="text-center py-8 text-slate-500 font-bold">لا توجد بيانات مسجلة لهذا الشهر بعد.</div>`;
         return;
       }
 
-      unrecBox.classList.add('hidden');
-      recBody.classList.remove('hidden');
+      statusBadge.textContent = `مرصود (${agg[meta.classes[0]].weeksCount} أسابيع)`;
+      statusBadge.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-900';
 
-      document.getElementById('repWeeksDisplay').textContent = `الأسابيع المرصودة: ${data.weeks} أسابيع`;
-      document.getElementById('repKpiAvg').textContent = `${data.avgTotal.toFixed(2)} / 50`;
-      document.getElementById('repKpiDaily').textContent = `${data.avgDaily.toFixed(2)} / 10`;
-      document.getElementById('repKpiAbsence').textContent = `${data.totalAbs} حالة`;
-      document.getElementById('repKpiViolations').textContent = `${data.totalVio} مخالفة`;
+      const vals = Object.values(agg);
+      const schoolAvg = +(vals.reduce((a, b) => a + b.total50, 0) / vals.length).toFixed(2);
+      const dailyAvg = +(schoolAvg / 5).toFixed(2);
+      const totAbs = vals.reduce((a, b) => a + b.absCases, 0);
+      const totBeh = vals.reduce((a, b) => a + b.behCases, 0);
+      const monthLeader = getMonthTopClass(state.school, mSel);
 
-      const champs = getStageChampions(data.rows);
-      document.getElementById('repChampionsCards').innerHTML = champs.map(ch => `
-        <div class="border border-amber-400 bg-amber-50/70 rounded-xl p-3 text-center">
-          <span class="text-[11px] font-bold text-amber-900 block">بطل ${ch.stage}</span>
-          <span class="text-base font-black text-emerald-950 block mt-0.5">فصل ${ch.winners}</span>
-          <span class="text-[11px] font-bold text-emerald-800">الدرجة: ${ch.total.toFixed(2)} / 50</span>
+      kpiGrid.innerHTML = `
+        <div class="glass-card rounded-2xl p-4 border-b-4 border-b-gold-500 bg-gradient-to-b from-gold-50/70 to-white">
+          <div class="text-xs font-extrabold text-amber-800">🥇 الفصل المتصدر في ${MONTH_NAMES[mSel]}</div>
+          <div class="text-2xl font-black text-royal-950 mt-1">فصل ${monthLeader.cid}</div>
+          <div class="text-xs font-bold text-emerald-700 mt-1">الدرجة: ${monthLeader.stats.total50}/50 (يومي: ${monthLeader.stats.daily10}/10)</div>
         </div>
-      `).join('');
-
-      document.getElementById('repTableBody').innerHTML = data.rows.map((r, i) => {
-        let deltaTxt = '—';
-        if (r.delta !== null) {
-          deltaTxt = r.delta >= 0 ? `+${r.delta.toFixed(2)} ↑` : `${r.delta.toFixed(2)} ↓`;
-        }
-        return `
-          <tr class="${i % 2 === 1 ? 'bg-emerald-50/40' : 'bg-white'}">
-            <td class="border border-slate-300 py-1.5 px-2 text-center font-bold">${i + 1}</td>
-            <td class="border border-slate-300 py-1.5 px-2 font-black text-emerald-950">${r.code}</td>
-            <td class="border border-slate-300 py-1.5 px-2">${r.grade}</td>
-            <td class="border border-slate-300 py-1.5 px-2 text-center font-bold">${r.abs}</td>
-            <td class="border border-slate-300 py-1.5 px-2 text-center font-bold">${r.vio}</td>
-            <td class="border border-slate-300 py-1.5 px-2 text-center">${r.att.toFixed(2)}</td>
-            <td class="border border-slate-300 py-1.5 px-2 text-center">${r.beh.toFixed(2)}</td>
-            <td class="border border-slate-300 py-1.5 px-2 text-center font-black bg-amber-50">${r.total.toFixed(2)}</td>
-            <td class="border border-slate-300 py-1.5 px-2 text-center font-bold">${r.daily.toFixed(2)}</td>
-            <td class="border border-slate-300 py-1.5 px-2 text-center font-bold ${r.delta !== null ? (r.delta >= 0 ? 'text-emerald-800' : 'text-rose-700') : ''}">${deltaTxt}</td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    // =========================================================================
-    // 5. حلبة المقارنة بين الأشهر
-    // =========================================================================
-    function renderArena() {
-      const mA = document.getElementById('arenaMonthA').value;
-      const mB = document.getElementById('arenaMonthB').value;
-      const dataA = getMonthComputedData(currentSchoolId, mA);
-      const dataB = getMonthComputedData(currentSchoolId, mB);
-
-      document.getElementById('thArenaA').textContent = `${HIJRI_MONTHS_META[mA].shortName} (50)`;
-      document.getElementById('thArenaB').textContent = `${HIJRI_MONTHS_META[mB].shortName} (50)`;
-
-      const diffSchool = Number((dataB.avgTotal - dataA.avgTotal).toFixed(2));
-      document.getElementById('arenaSummaryCards').innerHTML = `
-        <div class="glass-card rounded-2xl p-5 border-t-4 border-emerald-700">
-          <span class="text-xs font-bold text-slate-500">${HIJRI_MONTHS_META[mA].name}</span>
-          <p class="text-2xl font-black text-emerald-950 mt-1">${dataA.avgTotal.toFixed(2)} / 50</p>
-          <p class="text-xs text-slate-600 mt-1">الغياب: ${dataA.totalAbs} حالة</p>
+        <div class="glass-card rounded-2xl p-4 border-b-4 border-b-royal-700">
+          <div class="text-xs font-extrabold text-slate-500">متوسط انضباط المدرسة</div>
+          <div class="text-2xl font-black text-royal-900 mt-1">${schoolAvg} <span class="text-sm font-bold text-slate-500">/ 50</span></div>
+          <div class="text-xs font-bold text-emerald-700 mt-1">المعدل اليومي: ${dailyAvg} / 10</div>
         </div>
-        <div class="glass-card rounded-2xl p-5 border-t-4 border-amber-500">
-          <span class="text-xs font-bold text-slate-500">${HIJRI_MONTHS_META[mB].name}</span>
-          <p class="text-2xl font-black text-amber-800 mt-1">${dataB.avgTotal.toFixed(2)} / 50</p>
-          <p class="text-xs text-slate-600 mt-1">الغياب: ${dataB.totalAbs} حالة</p>
+        <div class="glass-card rounded-2xl p-4 border-b-4 border-b-amber-500">
+          <div class="text-xs font-extrabold text-slate-500">إجمالي حالات الغياب</div>
+          <div class="text-2xl font-black text-slate-900 mt-1">${totAbs}</div>
+          <div class="text-xs font-bold text-slate-500 mt-1">خلال ${MONTH_NAMES[mSel]}</div>
         </div>
-        <div class="glass-card rounded-2xl p-5 border-t-4 ${diffSchool >= 0 ? 'border-emerald-600' : 'border-rose-600'}">
-          <span class="text-xs font-bold text-slate-500">صافي الفارق بين الشهرين</span>
-          <p class="text-2xl font-black ${diffSchool >= 0 ? 'text-emerald-700' : 'text-rose-700'} mt-1">${diffSchool >= 0 ? '+' : ''}${diffSchool.toFixed(2)} نقطة</p>
-          <p class="text-xs text-slate-600 mt-1">${diffSchool >= 0 ? 'تقدم وتحسن في مؤشر الانضباط' : 'يحتاج تعزيز ومتابعة إضافية'}</p>
+        <div class="glass-card rounded-2xl p-4 border-b-4 border-b-emerald-600">
+          <div class="text-xs font-extrabold text-slate-500">المخالفات السلوكية المرصودة</div>
+          <div class="text-2xl font-black text-slate-900 mt-1">${totBeh}</div>
+          <div class="text-xs font-bold text-slate-500 mt-1">في ${meta.classes.length} فصلاً دراسياً</div>
         </div>
       `;
 
-      const mapA = {};
-      dataA.rows.forEach(r => { mapA[r.code] = r.total; });
-
-      document.getElementById('arenaTableBody').innerHTML = dataB.rows.map(rB => {
-        const valA = mapA[rB.code] || 0;
-        const delta = Number((rB.total - valA).toFixed(2));
+      champGrid.innerHTML = [1, 2, 3].map(g => {
+        const gEntries = Object.entries(agg).filter(([cid]) => cid.startsWith(`${g}/`)).sort(compareClassEntries);
+        if (!gEntries.length) {
+          return `
+            <div class="glass-card rounded-2xl p-5 text-center border-t-4 border-t-slate-300">
+              <div class="text-sm font-extrabold text-slate-500">بطل ${GRADE_NAMES[g]}</div>
+              <div class="text-lg font-black text-slate-400 mt-2">لا توجد فصول</div>
+            </div>`;
+        }
+        const [winnerCid, winnerStats] = gEntries[0];
+        const topScore = winnerStats.total50;
+        const tiedOthers = gEntries.slice(1).filter(([, v]) => v.total50 === topScore);
+        const tieBadge = tiedOthers.length
+          ? `<div class="text-[11px] font-bold text-amber-800 mt-1">تم الترجيح بأقل غياب ومخالفات (${winnerStats.absCases} غياب، ${winnerStats.behCases} مخالفات)</div>`
+          : `<div class="text-[11px] font-bold text-slate-500 mt-1">الغياب: ${winnerStats.absCases} • المخالفات: ${winnerStats.behCases}</div>`;
         return `
-          <tr class="hover:bg-emerald-50/60">
-            <td class="py-3 px-4 font-black text-emerald-950">${rB.code}</td>
-            <td class="py-3 px-4 text-slate-700">${rB.grade}</td>
-            <td class="py-3 px-4 text-center font-bold">${valA.toFixed(2)}</td>
-            <td class="py-3 px-4 text-center font-black text-amber-800">${rB.total.toFixed(2)}</td>
-            <td class="py-3 px-4 text-center font-black ${delta >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${delta >= 0 ? '+' : ''}${delta.toFixed(2)}</td>
-            <td class="py-3 px-4 text-center">
-              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${delta >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-                ${delta >= 0 ? 'متقدم ↑' : 'متراجع ↓'}
-              </span>
-            </td>
-          </tr>
+          <div class="glass-card rounded-2xl p-5 border-2 border-gold-300 bg-gradient-to-b from-white to-gold-50/50 animate-pulseGold">
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-3 py-1 rounded-full bg-royal-900 text-gold-300 text-xs font-black">بطل ${GRADE_NAMES[g]}</span>
+              <span class="text-2xl">🏅</span>
+            </div>
+            <div class="text-2xl font-black text-royal-950 mt-2">فصل ${winnerCid}</div>
+            ${tieBadge}
+            <div class="mt-3 flex items-center justify-between text-xs font-extrabold">
+              <span class="text-emerald-800">الدرجة: ${topScore} / 50</span>
+              <span class="text-gold-700">يومي: ${+(topScore / 5).toFixed(2)} / 10</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden mt-2">
+              <div class="h-full shimmer-bar rounded-full" style="width: ${Math.min(100, (topScore / 50) * 100)}%"></div>
+            </div>
+          </div>
         `;
       }).join('');
+
+      const gFilter = document.getElementById('homeGradeFilter').value;
+      const filtered = Object.entries(agg)
+        .filter(([cid]) => gFilter === 'all' || cid.startsWith(`${gFilter}/`))
+        .sort(compareClassEntries);
+
+      rankBox.innerHTML = `
+        <table class="w-full text-center border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-royal-900 text-white">
+              <th class="py-2.5 px-2">الترتيب</th>
+              <th class="py-2.5 px-2">الفصل</th>
+              <th class="py-2.5 px-2">المرحلة</th>
+              <th class="py-2.5 px-2">الغياب</th>
+              <th class="py-2.5 px-2">المخالفات</th>
+              <th class="py-2.5 px-2">المواظبة (25)</th>
+              <th class="py-2.5 px-2">السلوك (25)</th>
+              <th class="py-2.5 px-2">المجموع (50)</th>
+              <th class="py-2.5 px-2">اليومي (10)</th>
+              <th class="py-2.5 px-2 w-36">مؤشر الإنجاز</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.map(([cid, v], idx) => {
+              const gNum = Number(cid.split('/')[0]);
+              const pct = Math.min(100, Math.max(0, (v.total50 / 50) * 100));
+              const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx + 1}`));
+              return `
+                <tr class="border-b border-slate-200/80 hover:bg-emerald-50/50 transition">
+                  <td class="py-2.5 px-2 font-black text-royal-900">${medal}</td>
+                  <td class="py-2.5 px-2 font-black text-royal-950">فصل ${cid}</td>
+                  <td class="py-2.5 px-2 font-semibold text-slate-600">${GRADE_NAMES[gNum]}</td>
+                  <td class="py-2.5 px-2 font-bold text-slate-800">${v.absCases}</td>
+                  <td class="py-2.5 px-2 font-bold text-slate-800">${v.behCases}</td>
+                  <td class="py-2.5 px-2 font-bold text-emerald-800">${v.absScore}</td>
+                  <td class="py-2.5 px-2 font-bold text-amber-800">${v.behScore}</td>
+                  <td class="py-2.5 px-2 font-black text-royal-950">${v.total50}</td>
+                  <td class="py-2.5 px-2 font-black text-gold-600">${v.daily10}</td>
+                  <td class="py-2.5 px-2">
+                    <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                      <div class="h-full bg-royal-600 rounded-full" style="width:${pct}%"></div>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
     }
 
-    // =========================================================================
-    // 6. محرر نظام نور والرابط المقفول للقراءة فقط
-    // =========================================================================
-    function renderNoorEditor() {
-      const school = SCHOOLS_DATA[currentSchoolId];
-      const mNum = Number(document.getElementById('noorTargetMonth').value);
-      const mObj = school.months[mNum];
-      document.getElementById('noorWeeksInput').value = mObj && mObj.weeks ? mObj.weeks : 4;
+    // قراءة دقيقة لملفات الغياب والمخالفات عبر جميع الأوراق والصفوف والأعمدة
+    async function parseSheetRowsAccurate(file) {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array', raw: false, cellDates: false });
+      const allRows = [];
 
-      document.getElementById('noorEditorBody').innerHTML = school.classes.map(c => {
-        const rec = (mObj && mObj.records && mObj.records[c.code]) ? mObj.records[c.code] : { abs: 0, vio: 0 };
-        return `
-          <tr>
-            <td class="py-2.5 px-4 font-black text-emerald-950">${c.code}</td>
-            <td class="py-2.5 px-4 text-slate-600">${c.grade}</td>
-            <td class="py-2.5 px-4 text-center">
-              <input type="number" min="0" data-code="${c.code}" data-field="abs" value="${rec.abs}" class="noor-cell-input w-24 text-center border border-emerald-400 rounded-lg py-1 font-bold" />
-            </td>
-            <td class="py-2.5 px-4 text-center">
-              <input type="number" min="0" data-code="${c.code}" data-field="vio" value="${rec.vio}" class="noor-cell-input w-24 text-center border border-amber-400 rounded-lg py-1 font-bold" />
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function saveNoorManualData() {
-      const school = SCHOOLS_DATA[currentSchoolId];
-      const mNum = Number(document.getElementById('noorTargetMonth').value);
-      const weeks = Math.max(1, Number(document.getElementById('noorWeeksInput').value) || 4);
-      const newRecords = {};
-
-      school.classes.forEach(c => { newRecords[c.code] = { abs: 0, vio: 0 }; });
-      document.querySelectorAll('.noor-cell-input').forEach(inp => {
-        const code = inp.dataset.code;
-        const field = inp.dataset.field;
-        newRecords[code][field] = Math.max(0, Number(inp.value) || 0);
+      wb.SheetNames.forEach(sheetName => {
+        const ws = wb.Sheets[sheetName];
+        if (!ws) return;
+        const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+        const keyed = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false });
+        if (matrix.length || keyed.length) {
+          allRows.push({ sheetName, matrix, keyed });
+        }
       });
 
-      school.months[mNum] = {
-        recorded: true,
-        weeks,
-        records: newRecords
-      };
-
-      syncMonthSelection(String(mNum));
-      switchTab('dashboard');
-      showToast('تم الاعتماد بنجاح', `تم تحديث واعتماد بيانات ${HIJRI_MONTHS_META[mNum].name}`, '✅');
+      return allRows;
     }
 
-    function handleCSVUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        const lines = e.target.result.split(/\r?\n/);
-        let updated = 0;
-        lines.forEach(line => {
-          const parts = line.split(/[,;\t]/).map(s => s.trim());
-          if (parts.length >= 2) {
-            const codeMatch = parts.find(p => /^\d+\/\d+$/.test(p));
-            if (codeMatch) {
-              const nums = parts.filter(p => /^\d+$/.test(p)).map(Number);
-              const absInp = document.querySelector(`.noor-cell-input[data-code="${codeMatch}"][data-field="abs"]`);
-              const vioInp = document.querySelector(`.noor-cell-input[data-code="${codeMatch}"][data-field="vio"]`);
-              if (absInp && nums[0] !== undefined) { absInp.value = nums[0]; updated++; }
-              if (vioInp && nums[1] !== undefined) { vioInp.value = nums[1]; }
+    function extractDateColumnsFromMatrix(matrix) {
+      const colDates = {};
+      let fallbackMonth = null;
+      let fallbackDay = null;
+
+      matrix.forEach(row => {
+        if (!Array.isArray(row)) return;
+        row.forEach((cell, idx) => {
+          const parsed = parseHijriMonthDay(cell);
+          if (parsed && [3, 4, 5, 6, 7].includes(parsed.month)) {
+            if (!fallbackMonth) {
+              fallbackMonth = parsed.month;
+              fallbackDay = parsed.day;
             }
           }
         });
-        showToast('قراءة ملف نظام نور', `تم التعرف على بيانات ${updated} فصلاً. اضغطي «حفظ واعتماد» للتثبيت.`, '📥');
-      };
-      reader.readAsText(file);
+      });
+
+      // البحث عن صف الترويسة الذي يحتوي على أعمدة تواريخ متعددة
+      for (let rIdx = 0; rIdx < Math.min(matrix.length, 15); rIdx++) {
+        const row = matrix[rIdx];
+        if (!Array.isArray(row)) continue;
+        const foundInRow = {};
+        row.forEach((cell, cIdx) => {
+          const parsed = parseHijriMonthDay(cell);
+          if (parsed && [3, 4, 5, 6, 7].includes(parsed.month)) {
+            foundInRow[cIdx] = parsed;
+          }
+        });
+        if (Object.keys(foundInRow).length >= 2) {
+          Object.assign(colDates, foundInRow);
+          break;
+        }
+      }
+
+      return { colDates, fallbackMonth, fallbackDay };
     }
 
-    function copyReadOnlyLink() {
-      const url = new URL(window.location.href);
-      url.searchParams.set('mode', 'readonly');
-      url.searchParams.set('school', currentSchoolId);
-      url.searchParams.set('month', currentMonth);
+    async function parseAbsenceFile(file, validClassesSet) {
+      const counts = {};
+      const recordedMW = new Set();
+      let matchedRows = 0;
+      let totalAbsSum = 0;
 
-      const tempInput = document.createElement('input');
-      tempInput.value = url.toString();
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      document.execCommand('copy');
-      document.body.removeChild(tempInput);
+      const sheets = await parseSheetRowsAccurate(file);
 
-      showToast('تم نسخ الرابط المقفول', 'الرابط جاهز للمشاركة بصلاحية القراءة والطباعة فقط', '🔒');
+      sheets.forEach(({ matrix, keyed }) => {
+        // 1) نمط الجدول المصفوفي (أسماء الفصول في صفوف والتواريخ في أعمدة)
+        const { colDates, fallbackMonth, fallbackDay } = extractDateColumnsFromMatrix(matrix);
+        const hasDateCols = Object.keys(colDates).length > 0;
+
+        matrix.forEach((row, rIdx) => {
+          if (!Array.isArray(row) || !row.length) return;
+          const rowText = row.map(c => normalizeDigits(String(c || '')).trim());
+          if (rowText.every(x => !x || x === '-- اختر --')) return;
+
+          // البحث عن معرف الفصل في أي من الأعمدة الأولى
+          let cid = null;
+          let classColIdx = -1;
+          for (let cIdx = 0; cIdx < Math.min(rowText.length, 6); cIdx++) {
+            const candidate = resolveClassId(rowText[cIdx], rowText[cIdx + 1] || '', validClassesSet);
+            if (candidate) {
+              cid = candidate;
+              classColIdx = cIdx;
+              break;
+            }
+          }
+          if (!cid) return;
+
+          if (hasDateCols) {
+            let rowHadValue = false;
+            Object.entries(colDates).forEach(([cIdxStr, { month, day }]) => {
+              const cIdx = Number(cIdxStr);
+              if (cIdx === classColIdx) return;
+              const val = parseNumericCaseValue(rowText[cIdx]);
+              const w = dayToWeek(day);
+              recordedMW.add(`${month}|${w}`);
+              const key = `${month}|${w}|${cid}`;
+              counts[key] = (counts[key] || 0) + val;
+              if (val > 0) {
+                totalAbsSum += val;
+                rowHadValue = true;
+              }
+            });
+            if (rowHadValue || rIdx >= 3) matchedRows++;
+          } else if (fallbackMonth) {
+            // إذا كان هناك عمود إجمالي غياب أو قيمة غياب في الصف
+            let rowVal = 0;
+            for (let cIdx = classColIdx + 1; cIdx < rowText.length; cIdx++) {
+              const n = parseNumericCaseValue(rowText[cIdx]);
+              if (n > 0) {
+                rowVal = n;
+                break;
+              }
+            }
+            const w = dayToWeek(fallbackDay || 1);
+            recordedMW.add(`${fallbackMonth}|${w}`);
+            const key = `${fallbackMonth}|${w}|${cid}`;
+            counts[key] = (counts[key] || 0) + rowVal;
+            totalAbsSum += rowVal;
+            matchedRows++;
+          }
+        });
+
+        // 2) نمط السجلات (صف لكل طالبة أو حالة غياب مع تاريخ وعمود غياب)
+        keyed.forEach(obj => {
+          const keys = Object.keys(obj);
+          if (!keys.length) return;
+          const gradeVal = obj['الصف'] ?? obj['المرحلة'] ?? obj['الصف الدراسي'] ?? '';
+          const classVal = obj['الفصل'] ?? obj['الشعبة'] ?? obj['الفصل الدراسي'] ?? '';
+          const cid = resolveClassId(classVal, gradeVal, validClassesSet);
+          if (!cid) return;
+
+          const dateKey = keys.find(k => k.includes('تاريخ') || k.includes('التاريخ'));
+          const dateInfo = dateKey ? parseHijriMonthDay(obj[dateKey]) : null;
+          const activeDate = dateInfo || (fallbackMonth ? { month: fallbackMonth, day: fallbackDay || 1 } : null);
+          if (!activeDate || ![3, 4, 5, 6, 7].includes(activeDate.month)) return;
+
+          const absKey = keys.find(k =>
+            k.includes('غياب') || k.includes('الغياب') || k.includes('حالة') || k.includes('عدد') || k.includes('أيام')
+          );
+          let val = 0;
+          if (absKey) {
+            const rawAbs = normalizeDigits(String(obj[absKey] || '')).trim();
+            if (!rawAbs || rawAbs === '-- اختر --') return;
+            const parsedNum = parseNumericCaseValue(rawAbs);
+            val = parsedNum > 0 ? parsedNum : (rawAbs.includes('غائب') || rawAbs.includes('غياب') ? 1 : 0);
+          }
+
+          if (val > 0) {
+            const w = dayToWeek(activeDate.day);
+            recordedMW.add(`${activeDate.month}|${w}`);
+            const key = `${activeDate.month}|${w}|${cid}`;
+            counts[key] = (counts[key] || 0) + val;
+            totalAbsSum += val;
+            matchedRows++;
+          }
+        });
+      });
+
+      return { counts, recordedMW, matchedRows, totalAbsSum };
+    }
+
+    async function parseBehaviorFile(file, validClassesSet) {
+      const counts = {};
+      const recordedMW = new Set();
+      let matchedRows = 0;
+      let totalBehSum = 0;
+
+      const sheets = await parseSheetRowsAccurate(file);
+
+      sheets.forEach(({ matrix, keyed }) => {
+        const { colDates, fallbackMonth, fallbackDay } = extractDateColumnsFromMatrix(matrix);
+
+        keyed.forEach(row => {
+          const keys = Object.keys(row);
+          if (!keys.length) return;
+
+          // البحث عن عمود السلوك أو المخالفة
+          const behKey = keys.find(k =>
+            k.includes('سلوك') || k.includes('مخالف') || k.includes('السلوك') || k.includes('المخالفات')
+          );
+          if (!behKey) return;
+
+          const behTxt = normalizeDigits(String(row[behKey] || '')).trim();
+          if (!behTxt || behTxt === '-- اختر --' || behTxt === '-' || behTxt === 'لا يوجد') return;
+
+          const gradeKey = keys.find(k => k.includes('الصف') || k.includes('المرحلة'));
+          const classKey = keys.find(k => k.includes('الفصل') || k.includes('الشعبة'));
+          const cid = resolveClassId(
+            classKey ? row[classKey] : '',
+            gradeKey ? row[gradeKey] : '',
+            validClassesSet
+          );
+          if (!cid) return;
+
+          const dateKey = keys.find(k => k.includes('تاريخ') || k.includes('التاريخ'));
+          const dInfo = dateKey ? parseHijriMonthDay(row[dateKey]) : null;
+          const activeDate = dInfo || (fallbackMonth ? { month: fallbackMonth, day: fallbackDay || 1 } : null);
+          if (!activeDate || ![3, 4, 5, 6, 7].includes(activeDate.month)) return;
+
+          const numericCount = parseNumericCaseValue(behTxt);
+          const incVal = numericCount > 0 ? numericCount : 1;
+
+          const w = dayToWeek(activeDate.day);
+          recordedMW.add(`${activeDate.month}|${w}`);
+          const key = `${activeDate.month}|${w}|${cid}`;
+          counts[key] = (counts[key] || 0) + incVal;
+          totalBehSum += incVal;
+          matchedRows++;
+        });
+
+        // دعم الملفات المصفوفية للمخالفات إذا لم تكن بنظام السجلات
+        if (!matchedRows && Object.keys(colDates).length > 0) {
+          matrix.forEach(row => {
+            if (!Array.isArray(row) || !row.length) return;
+            const rowText = row.map(c => normalizeDigits(String(c || '')).trim());
+            let cid = null;
+            let classColIdx = -1;
+            for (let cIdx = 0; cIdx < Math.min(rowText.length, 6); cIdx++) {
+              const candidate = resolveClassId(rowText[cIdx], rowText[cIdx + 1] || '', validClassesSet);
+              if (candidate) {
+                cid = candidate;
+                classColIdx = cIdx;
+                break;
+              }
+            }
+            if (!cid) return;
+
+            Object.entries(colDates).forEach(([cIdxStr, { month, day }]) => {
+              const cIdx = Number(cIdxStr);
+              if (cIdx === classColIdx) return;
+              const cellTxt = rowText[cIdx];
+              if (!cellTxt || cellTxt === '-- اختر --' || cellTxt === '0') return;
+              const numVal = parseNumericCaseValue(cellTxt);
+              const incVal = numVal > 0 ? numVal : 1;
+              const w = dayToWeek(day);
+              recordedMW.add(`${month}|${w}`);
+              const key = `${month}|${w}|${cid}`;
+              counts[key] = (counts[key] || 0) + incVal;
+              totalBehSum += incVal;
+              matchedRows++;
+            });
+          });
+        }
+      });
+
+      return { counts, recordedMW, matchedRows, totalBehSum };
+    }
+
+    function rebuildSchoolFromRaw(schoolKey, absRes, behRes) {
+      const classes = SCHOOLS_META[schoolKey].classes;
+      const mwSet = new Set([...(absRes ? absRes.recordedMW : []), ...(behRes ? behRes.recordedMW : [])]);
+      const absC = absRes ? absRes.counts : {};
+      const behC = behRes ? behRes.counts : {};
+      const newSchoolData = {};
+      [3, 4, 5, 6, 7].forEach(m => {
+        const weeks = Array.from(mwSet)
+          .filter(x => Number(x.split('|')[0]) === m)
+          .map(x => Number(x.split('|')[1]))
+          .sort((a, b) => a - b);
+        if (!weeks.length) {
+          newSchoolData[String(m)] = null;
+          return;
+        }
+        newSchoolData[String(m)] = {};
+        weeks.forEach(w => {
+          newSchoolData[String(m)][String(w)] = {};
+          classes.forEach(cid => {
+            const ac = Math.round(absC[`${m}|${w}|${cid}`] || 0);
+            const bc = Math.round(behC[`${m}|${w}|${cid}`] || 0);
+            const aSc = +Math.max(0, 25 - ac).toFixed(2);
+            const bSc = +Math.max(0, 25 - bc).toFixed(2);
+            const t50 = +(aSc + bSc).toFixed(2);
+            const d10 = +(t50 / 5).toFixed(2);
+            newSchoolData[String(m)][String(w)][cid] = {
+              absCases: ac, behCases: bc, absScore: aSc, behScore: bSc, total50: t50, daily10: d10
+            };
+          });
+        });
+      });
+      state.data[schoolKey] = newSchoolData;
+    }
+
+    const uploadedRawCache = {
+      hofuf12: { abs: null, beh: null },
+      hajer1: { abs: null, beh: null }
+    };
+
+    async function handleFileUpload(schoolKey, kind, inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const validSet = new Set(SCHOOLS_META[schoolKey].classes);
+      const statusBadge = document.getElementById(`status-${schoolKey}-${kind}`);
+      try {
+        if (kind === 'abs') {
+          const parsed = await parseAbsenceFile(file, validSet);
+          uploadedRawCache[schoolKey].abs = parsed;
+          rebuildSchoolFromRaw(schoolKey, parsed, uploadedRawCache[schoolKey].beh);
+          if (statusBadge) {
+            statusBadge.textContent = `تم التحميل (${file.name})`;
+            statusBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-gold-100 text-amber-900';
+          }
+          logMsg(`تمت قراءة ملف الغياب «${file.name}» لـ ${SCHOOLS_META[schoolKey].name}: تم رصد ${parsed.totalAbsSum} حالة غياب عبر ${parsed.matchedRows} سجل/صف.`);
+        } else {
+          const parsed = await parseBehaviorFile(file, validSet);
+          uploadedRawCache[schoolKey].beh = parsed;
+          rebuildSchoolFromRaw(schoolKey, uploadedRawCache[schoolKey].abs, parsed);
+          if (statusBadge) {
+            statusBadge.textContent = `تم التحميل (${file.name})`;
+            statusBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-gold-100 text-amber-900';
+          }
+          logMsg(`تمت قراءة ملف المخالفات «${file.name}» لـ ${SCHOOLS_META[schoolKey].name}: تم رصد ${parsed.totalBehSum} مخالفة عبر ${parsed.matchedRows} سجل.`);
+        }
+        renderAll();
+      } catch (err) {
+        console.error(err);
+        logMsg(`تعذر قراءة الملف «${file.name}»: ${err.message || err}`);
+      }
+    }
+
+    function resetToDefaultData() {
+      state.data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      uploadedRawCache.hofuf12 = { abs: null, beh: null };
+      uploadedRawCache.hajer1 = { abs: null, beh: null };
+      ['hofuf12-abs','hofuf12-beh','hajer1-abs','hajer1-beh'].forEach(id => {
+        const inp = document.getElementById(`file-${id}`);
+        if (inp) inp.value = '';
+        const st = document.getElementById(`status-${id}`);
+        if (st) {
+          st.textContent = 'محمّل مسبقاً';
+          st.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        }
+      });
+      logMsg('تمت استعادة البيانات الافتراضية المعتمدة لكلا المدرستين.');
+      renderAll();
+    }
+
+    function renderComparePage() {
+      const mA = Number(document.getElementById('cmpMonthA').value);
+      const mB = Number(document.getElementById('cmpMonthB').value);
+      const aggA = getMonthlyAggregated(state.school, mA);
+      const aggB = getMonthlyAggregated(state.school, mB);
+      const sumCards = document.getElementById('cmpSummaryCards');
+      const impGrid = document.getElementById('topImprovedGrid');
+      const barsBox = document.getElementById('cmpBarsContainer');
+
+      if (!aggA || !aggB) {
+        sumCards.innerHTML = `<div class="glass-card rounded-2xl p-4 col-span-full text-center font-bold text-amber-800">⚠️ أحد الشهرين المختارين لم يتم رصده بعد.</div>`;
+        impGrid.innerHTML = '';
+        barsBox.innerHTML = '';
+        return;
+      }
+
+      const avgA = +(Object.values(aggA).reduce((a, b) => a + b.total50, 0) / Object.keys(aggA).length).toFixed(2);
+      const avgB = +(Object.values(aggB).reduce((a, b) => a + b.total50, 0) / Object.keys(aggB).length).toFixed(2);
+      const diff = +(avgB - avgA).toFixed(2);
+
+      sumCards.innerHTML = `
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-xs font-extrabold text-slate-500">متوسط ${MONTH_NAMES[mA]}</div>
+          <div class="text-2xl font-black text-royal-900 mt-1">${avgA} / 50</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-xs font-extrabold text-slate-500">متوسط ${MONTH_NAMES[mB]}</div>
+          <div class="text-2xl font-black text-royal-900 mt-1">${avgB} / 50</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-xs font-extrabold text-slate-500">صافي التغير بين الشهرين</div>
+          <div class="text-2xl font-black mt-1 ${diff >= 0 ? 'text-emerald-700' : 'text-rose-600'}">
+            ${diff > 0 ? `+${diff}` : diff} نقطة ${diff > 0 ? '↑' : (diff < 0 ? '↓' : '=')}
+          </div>
+        </div>
+      `;
+
+      const diffs = SCHOOLS_META[state.school].classes.map(cid => {
+        const d = +(aggB[cid].total50 - aggA[cid].total50).toFixed(2);
+        return { cid, scoreA: aggA[cid].total50, scoreB: aggB[cid].total50, diff: d };
+      }).sort((a, b) => b.diff - a.diff);
+
+      impGrid.innerHTML = diffs.slice(0, 3).map((item, i) => `
+        <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/60">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-royal-800 text-gold-300">#${i + 1} الأكثر تطوراً</span>
+            <span class="text-sm font-black ${item.diff >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${item.diff > 0 ? `+${item.diff}` : item.diff}</span>
+          </div>
+          <div class="text-lg font-black text-royal-950 mt-2">فصل ${item.cid}</div>
+          <div class="text-xs font-bold text-slate-600 mt-1">${item.scoreA} ← ${item.scoreB} (من 50)</div>
+        </div>
+      `).join('');
+
+      barsBox.innerHTML = diffs.map(item => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-extrabold">
+            <span class="text-royal-900">فصل ${item.cid}</span>
+            <span class="${item.diff >= 0 ? 'text-emerald-700' : 'text-rose-600'}">
+              ${MONTH_NAMES[mA]}: ${item.scoreA} | ${MONTH_NAMES[mB]}: ${item.scoreB} (${item.diff > 0 ? `+${item.diff}` : item.diff})
+            </span>
+          </div>
+          <div class="space-y-1">
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full bg-slate-400 rounded-full" style="width:${Math.min(100, (item.scoreA/50)*100)}%"></div>
+            </div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full bg-royal-600 rounded-full" style="width:${Math.min(100, (item.scoreB/50)*100)}%"></div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function onReportMonthChange() {
+      const m = Number(document.getElementById('repMonthSelect').value);
+      const dateInp = document.getElementById('repPrintDate');
+      if (dateInp && MONTH_LAST_DAY[m]) {
+        dateInp.value = MONTH_LAST_DAY[m];
+      }
+      renderReportPreview();
+    }
+
+    function renderReportPreview() {
+      const meta = SCHOOLS_META[state.school];
+      const m = Number(document.getElementById('repMonthSelect').value);
+      const printDate = (document.getElementById('repPrintDate').value || MONTH_LAST_DAY[m] || '').trim();
+      const principalName = (document.getElementById('repPrincipalName').value || 'أ. هيفاء الحبيل').trim();
+      const vpName = (document.getElementById('repVpName').value || 'أ. أريج العتيبي').trim();
+      const agg = getMonthlyAggregated(state.school, m);
+      const sheet = document.getElementById('printableReportSheet');
+      const monitorsHtml = meta.monitors.map(x => `<div class="text-xs font-bold text-slate-800">${x}</div>`).join('');
+
+      if (!agg) {
+        sheet.innerHTML = `
+          <div class="border-b-4 border-royal-800 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <div class="text-xs font-extrabold text-gold-600">المملكة العربية السعودية • وزارة التعليم • إدارة التعليم بمحافظة الأحساء</div>
+              <h3 class="text-2xl font-black text-royal-900 mt-1">تقرير مبادرة «بوصلة الانضباط» — ${MONTH_NAMES[m]}</h3>
+              <div class="text-sm font-bold text-slate-700">${meta.name}</div>
+            </div>
+            <div class="text-left text-xs font-extrabold text-royal-900 bg-emerald-50 px-3.5 py-2 rounded-xl border border-emerald-200">
+              تاريخ التقرير: ${printDate}
+            </div>
+          </div>
+          <div class="p-8 rounded-2xl bg-amber-50 border border-amber-200 text-center">
+            <div class="text-lg font-black text-amber-900">⏳ ${MONTH_NAMES[m]} لم يتم رصده بعد</div>
+            <div class="text-xs font-bold text-amber-800 mt-1">لا توجد بيانات أو درجات افتراضية لهذا الشهر حتى يتم رفع رصده.</div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-slate-200 text-center">
+            <div class="p-3 rounded-xl bg-emerald-50">
+              <div class="text-xs font-black text-royal-900 mb-1">فريق المراقبات</div>
+              ${monitorsHtml}
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50">
+              <div class="text-xs font-black text-royal-900 mb-1">فكرة وإعداد / وكيلة شؤون الطالبات</div>
+              <div class="text-sm font-extrabold text-slate-900">${vpName}</div>
+              <div class="text-xs text-slate-500 mt-2">التوقيع: ............................</div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50">
+              <div class="text-xs font-black text-royal-900 mb-1">اعتماد / مديرة المدرسة</div>
+              <div class="text-sm font-extrabold text-slate-900">${principalName}</div>
+              <div class="text-xs text-slate-500 mt-2">التوقيع: ............................</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const vals = Object.values(agg);
+      const schoolAvg = +(vals.reduce((a, b) => a + b.total50, 0) / vals.length).toFixed(2);
+      const dailyAvg = +(schoolAvg / 5).toFixed(2);
+      const totAbs = vals.reduce((a, b) => a + b.absCases, 0);
+      const totBeh = vals.reduce((a, b) => a + b.behCases, 0);
+
+      const champsCards = [1, 2, 3].map(g => {
+        const gList = Object.entries(agg).filter(([cid]) => cid.startsWith(`${g}/`)).sort(compareClassEntries);
+        if (!gList.length) return '';
+        const [winCid, winStats] = gList[0];
+        const top = winStats.total50;
+        return `
+          <div class="p-3.5 rounded-xl bg-gold-50 border border-gold-300 text-center">
+            <div class="text-xs font-black text-amber-900">بطل ${GRADE_NAMES[g]}</div>
+            <div class="text-base font-black text-royal-950 mt-1">فصل ${winCid}</div>
+            <div class="text-xs font-bold text-emerald-800 mt-0.5">${top} / 50 (يومي: ${+(top/5).toFixed(2)}/10)</div>
+          </div>
+        `;
+      }).join('');
+
+      const rowsHtml = meta.classes.map(cid => {
+        const v = agg[cid];
+        const gNum = Number(cid.split('/')[0]);
+        return `
+          <tr class="border-b border-slate-200">
+            <td class="py-2 px-2 font-black text-royal-900">${cid}</td>
+            <td class="py-2 px-2 font-semibold">${GRADE_NAMES[gNum]}</td>
+            <td class="py-2 px-2 font-bold">${v.absCases}</td>
+            <td class="py-2 px-2 font-bold">${v.behCases}</td>
+            <td class="py-2 px-2 font-bold text-emerald-800">${v.absScore}</td>
+            <td class="py-2 px-2 font-bold text-amber-800">${v.behScore}</td>
+            <td class="py-2 px-2 font-black text-royal-950">${v.total50}</td>
+            <td class="py-2 px-2 font-black text-gold-600">${v.daily10}</td>
+          </tr>
+        `;
+      }).join('');
+
+      sheet.innerHTML = `
+        <div class="border-b-4 border-royal-800 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-gold-600">المملكة العربية السعودية • وزارة التعليم • إدارة التعليم بمحافظة الأحساء</div>
+            <h3 class="text-2xl font-black text-royal-900 mt-1">التقرير الشهري لمبادرة «بوصلة الانضباط» — ${MONTH_NAMES[m]}</h3>
+            <div class="text-sm font-bold text-slate-700">${meta.name} • الفصل الدراسي الأول 1448هـ</div>
+          </div>
+          <div class="text-left text-xs font-extrabold text-royal-900 bg-emerald-50 px-4 py-2.5 rounded-xl border border-emerald-200">
+            <div>تاريخ الطباعة:</div>
+            <div class="text-sm font-black text-royal-950 mt-0.5">${printDate}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs font-bold text-slate-600">متوسط المدرسة</div>
+            <div class="text-lg font-black text-royal-900">${schoolAvg} / 50</div>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs font-bold text-slate-600">المعدل اليومي</div>
+            <div class="text-lg font-black text-royal-900">${dailyAvg} / 10</div>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="text-xs font-bold text-slate-600">حالات الغياب</div>
+            <div class="text-lg font-black text-slate-900">${totAbs}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="text-xs font-bold text-slate-600">المخالفات السلوكية</div>
+            <div class="text-lg font-black text-slate-900">${totBeh}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${champsCards}</div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-center border-collapse text-xs">
+            <thead>
+              <tr class="bg-royal-900 text-white">
+                <th class="py-2 px-2">الفصل</th>
+                <th class="py-2 px-2">المرحلة</th>
+                <th class="py-2 px-2">الغياب</th>
+                <th class="py-2 px-2">المخالفات</th>
+                <th class="py-2 px-2">المواظبة (25)</th>
+                <th class="py-2 px-2">السلوك (25)</th>
+                <th class="py-2 px-2">المجموع (50)</th>
+                <th class="py-2 px-2">اليومي (10)</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t-2 border-royal-800 text-center">
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs font-black text-royal-900 mb-1.5">فريق المراقبات</div>
+            ${monitorsHtml}
+          </div>
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs font-black text-royal-900 mb-1.5">فكرة وإعداد / وكيلة شؤون الطالبات</div>
+            <div class="text-sm font-extrabold text-slate-900">${vpName}</div>
+            <div class="text-xs text-slate-500 mt-2">التوقيع: ............................</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs font-black text-royal-900 mb-1.5">اعتماد / مديرة المدرسة</div>
+            <div class="text-sm font-extrabold text-slate-900">${principalName}</div>
+            <div class="text-xs text-slate-500 mt-2">التوقيع: ............................</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openShareModal() {
+      const mSel = Number(document.getElementById('homeMonthSelect').value);
+      const mData = state.data[state.school][String(mSel)];
+      const payload = { school: state.school, month: mSel, monthData: mData };
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      const baseUrl = window.location.href.split('#')[0];
+      const shareUrl = `${baseUrl}#ro=${encodeURIComponent(encoded)}`;
+      document.getElementById('shareLinkInput').value = shareUrl;
+      document.getElementById('copyFeedback').classList.add('hidden');
+      document.getElementById('shareModal').classList.remove('hidden');
+    }
+
+    function closeShareModal() {
+      document.getElementById('shareModal').classList.add('hidden');
+    }
+
+    function copyShareLink() {
+      const inp = document.getElementById('shareLinkInput');
+      const feedback = document.getElementById('copyFeedback');
+      const showCopied = () => {
+        feedback.classList.remove('hidden');
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(inp.value).then(showCopied).catch(() => {
+          inp.select();
+          document.execCommand('copy');
+          showCopied();
+        });
+      } else {
+        inp.select();
+        document.execCommand('copy');
+        showCopied();
+      }
+    }
+
+    function celebrateChampions() {
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 }, colors: ['#059669', '#fbbf24', '#064e3b'] });
+      }
     }
 
     function renderAll() {
-      renderDashboard();
-      renderReportView();
+      applyReadOnlyUI();
+      renderTicker();
+      renderHomePage();
+      renderComparePage();
+      renderReportPreview();
     }
 
-    // التهيئة عند التحميل
-    window.addEventListener('DOMContentLoaded', () => {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('school') && SCHOOLS_DATA[params.get('school')]) {
-        currentSchoolId = params.get('school');
-      }
-      if (params.get('month') && HIJRI_MONTHS_META[params.get('month')]) {
-        currentMonth = params.get('month');
-      }
-      if (params.get('mode') === 'readonly') {
-        isLockedMode = true;
-        document.getElementById('lockBadge').classList.remove('hidden');
-        document.querySelectorAll('.edit-only').forEach(el => el.classList.add('hidden'));
-      }
-
-      selectSchool(currentSchoolId);
-      syncMonthSelection(currentMonth);
-    });
+    onReportMonthChange();
+    renderAll();
   </script>
 </body>
 </html>
