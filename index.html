@@ -97,7 +97,7 @@
 
   <!-- Read-Only Banner -->
   <div id="readOnlyBanner" class="hidden bg-amber-900 text-amber-50 px-4 py-2.5 text-center text-sm font-bold shadow no-print">
-    🔒 وضع العرض والاطلاع فقط (رابط مشاركة مقفل) — البيانات محمية ولا يمكن تعديلها من هذا الرابط.
+    🔒 وضع العرض والاطلاع فقط (رابط مشاركة قصير مقفل) — البيانات محمية ولا يمكن تعديلها من هذا الرابط.
   </div>
 
   <!-- Header -->
@@ -135,7 +135,7 @@
 
           <button onclick="openShareModal()" class="px-3.5 py-2.5 rounded-xl bg-gold-400 hover:bg-gold-300 text-royal-950 font-extrabold text-xs sm:text-sm shadow-md transition flex items-center gap-1.5">
             <span>🔗</span>
-            <span>مشاركة رابط للقراءة فقط</span>
+            <span>مشاركة رابط قصير</span>
           </button>
         </div>
       </div>
@@ -350,6 +350,7 @@
                 <option value="4">شهر 4 (ربيع الآخر)</option>
                 <option value="5" selected>شهر 5 (جمادى الأولى)</option>
                 <option value="6">شهر 6 (جمادى الآخرة)</option>
+                <option value="7">شهر 7 (رجب)</option>
               </select>
             </div>
             <div class="flex items-center gap-1.5">
@@ -359,6 +360,7 @@
                 <option value="4">شهر 4 (ربيع الآخر)</option>
                 <option value="5">شهر 5 (جمادى الأولى)</option>
                 <option value="6" selected>شهر 6 (جمادى الآخرة)</option>
+                <option value="7">شهر 7 (رجب)</option>
               </select>
             </div>
           </div>
@@ -426,19 +428,19 @@
   <div id="shareModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border-2 border-gold-400 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-black text-royal-900">🔗 مشاركة رابط للقراءة فقط</h3>
+        <h3 class="text-lg font-black text-royal-900">🔗 مشاركة رابط قصير للقراءة فقط</h3>
         <button onclick="closeShareModal()" class="text-slate-400 hover:text-slate-700 font-black text-xl">✕</button>
       </div>
       <p class="text-xs sm:text-sm text-slate-600 font-semibold">
-        هذا الرابط يفتح المنصة في وضع <strong>العرض والاطلاع فقط</strong> للمدرسة المحددة حالياً:
+        رابط مختصر ومباشر يفتح المنصة في وضع <strong>العرض والاطلاع فقط</strong> على المدرسة والشهر المحددين:
       </p>
       <div class="flex items-center gap-2">
-        <input id="shareLinkInput" type="text" readonly class="w-full px-3 py-2.5 rounded-xl bg-slate-100 border border-slate-300 text-xs font-bold text-slate-800" />
+        <input id="shareLinkInput" type="text" readonly class="w-full px-3 py-2.5 rounded-xl bg-slate-100 border border-slate-300 text-xs font-bold text-slate-800" dir="ltr" />
         <button onclick="copyShareLink()" class="px-4 py-2.5 rounded-xl bg-royal-800 hover:bg-royal-900 text-white text-xs font-extrabold shrink-0">
           نسخ الرابط
         </button>
       </div>
-      <div id="copyFeedback" class="text-xs font-extrabold text-emerald-700 hidden">✅ تم نسخ رابط القراءة فقط إلى الحافظة!</div>
+      <div id="copyFeedback" class="text-xs font-extrabold text-emerald-700 hidden">✅ تم نسخ الرابط القصير إلى الحافظة!</div>
     </div>
   </div>
 
@@ -819,6 +821,7 @@
       school: 'hofuf12',
       page: 'home',
       readOnly: false,
+      initialMonth: 6,
       data: JSON.parse(JSON.stringify(DEFAULT_DATA))
     };
 
@@ -826,6 +829,11 @@
       return String(str || '')
         .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
         .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776));
+    }
+
+    function isPlaceholderOrEmpty(val) {
+      const s = normalizeDigits(String(val || '')).trim();
+      return !s || s === '-- اختر --' || s === '-' || s === '—' || s === 'null' || s === 'undefined';
     }
 
     function dayToWeek(dayNum) {
@@ -840,11 +848,9 @@
       const s = normalizeDigits(String(rawVal || '')).trim();
       if (!s) return null;
 
-      // صيغ مثل 1448/06/05 أو 1448-06-05
       let m = s.match(/\b144\d[\/\-](\d{1,2})[\/\-](\d{1,2})\b/);
       if (m) return { month: Number(m[1]), day: Number(m[2]) };
 
-      // صيغ مثل 05/06/1448 أو 5-6-1448
       m = s.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-]144\d\b/);
       if (m) return { month: Number(m[2]), day: Number(m[1]) };
 
@@ -853,38 +859,47 @@
 
     function detectGradeNumber(text) {
       const s = normalizeDigits(String(text || '')).trim();
-      if (!s || s === '-- اختر --') return null;
-      if (s.includes('الأول') || s.includes('اول') || /^1\b/.test(s)) return 1;
-      if (s.includes('الثاني') || s.includes('ثاني') || /^2\b/.test(s)) return 2;
-      if (s.includes('الثالث') || s.includes('ثالث') || /^3\b/.test(s)) return 3;
+      if (isPlaceholderOrEmpty(s)) return null;
+      if (s.includes('الأول') || s.includes('اول') || /^1(?:\s|$|\/|-)/.test(s)) return 1;
+      if (s.includes('الثاني') || s.includes('ثاني') || /^2(?:\s|$|\/|-)/.test(s)) return 2;
+      if (s.includes('الثالث') || s.includes('ثالث') || /^3(?:\s|$|\/|-)/.test(s)) return 3;
       return null;
     }
 
     function resolveClassId(rawClassVal, rawGradeVal, validClassesSet) {
       const cStr = normalizeDigits(String(rawClassVal || '')).trim();
       const gStr = normalizeDigits(String(rawGradeVal || '')).trim();
-      if (!cStr || cStr === '-- اختر --') return null;
+      if (isPlaceholderOrEmpty(cStr)) return null;
 
-      // صيغة مباشرة مثل 1/1 أو 2/5
+      // تجاهل الخلايا التي تبدو كتاريخ
+      if (parseHijriMonthDay(cStr)) return null;
+
       const slashMatch = cStr.match(/\b([1-3])\s*[\/\-\\]\s*(\d{1,2})\b/);
       if (slashMatch) {
-        const cid = `${Number(slashMatch[1])}/${Number(slashMatch[2])}`;
-        if (validClassesSet.has(cid)) return cid;
-      }
-
-      // تحديد الصف من عمود الصف أو نص الفصل
-      const gNum = detectGradeNumber(gStr) || detectGradeNumber(cStr);
-      if (gNum) {
-        // إذا كان الفصل مكتوباً مثل "1/2" داخل نص الصف
-        const subSlash = cStr.match(/\b(\d{1,2})\s*[\/\-\\]\s*(\d{1,2})\b/);
-        if (subSlash) {
-          const cid = `${Number(subSlash[1])}/${Number(subSlash[2])}`;
+        const sec = Number(slashMatch[2]);
+        if (sec >= 1 && sec <= 15) {
+          const cid = `${Number(slashMatch[1])}/${sec}`;
           if (validClassesSet.has(cid)) return cid;
         }
-        const numMatch = cStr.match(/(\d{1,2})\s*$/) || cStr.match(/\b(\d{1,2})\b/);
+      }
+
+      const gNum = detectGradeNumber(gStr) || detectGradeNumber(cStr);
+      if (gNum) {
+        const subSlash = cStr.match(/\b(\d{1,2})\s*[\/\-\\]\s*(\d{1,2})\b/);
+        if (subSlash) {
+          const sec = Number(subSlash[2]);
+          if (sec >= 1 && sec <= 15) {
+            const cid = `${Number(subSlash[1])}/${sec}`;
+            if (validClassesSet.has(cid)) return cid;
+          }
+        }
+        const numMatch = cStr.match(/(?:فصل|شعبة)?\s*(\d{1,2})\s*$/);
         if (numMatch) {
-          const cid = `${gNum}/${Number(numMatch[1])}`;
-          if (validClassesSet.has(cid)) return cid;
+          const sec = Number(numMatch[1]);
+          if (sec >= 1 && sec <= 15) {
+            const cid = `${gNum}/${sec}`;
+            if (validClassesSet.has(cid)) return cid;
+          }
         }
       }
       return null;
@@ -895,7 +910,8 @@
         return Number.isFinite(rawVal) && rawVal > 0 ? rawVal : 0;
       }
       const s = normalizeDigits(String(rawVal || '')).trim();
-      if (!s || s === '-- اختر --' || s === '-' || s === '—') return 0;
+      if (isPlaceholderOrEmpty(s)) return 0;
+      if (parseHijriMonthDay(s)) return 0;
       const cleaned = s.replace(/[^\d.]/g, '');
       const n = parseFloat(cleaned);
       return Number.isFinite(n) && n > 0 ? n : 0;
@@ -904,14 +920,22 @@
     (function initReadOnlyFromHash() {
       const h = window.location.hash || '';
       if (h.startsWith('#ro=')) {
+        const code = decodeURIComponent(h.slice(4)).trim();
+        const shortMatch = code.match(/^(hofuf12|hajer1)-m([3-7])$/);
+        if (shortMatch) {
+          state.readOnly = true;
+          state.school = shortMatch[1];
+          state.initialMonth = Number(shortMatch[2]);
+          return;
+        }
         try {
-          const raw = decodeURIComponent(h.slice(4));
-          const jsonStr = decodeURIComponent(escape(atob(raw)));
+          const jsonStr = decodeURIComponent(escape(atob(code)));
           const payload = JSON.parse(jsonStr);
           if (payload && payload.school && Object.prototype.hasOwnProperty.call(payload, 'monthData')) {
             state.readOnly = true;
             state.school = SCHOOLS_META[payload.school] ? payload.school : 'hofuf12';
-            state.data[state.school][String(payload.month)] = payload.monthData;
+            state.initialMonth = Number(payload.month) || 6;
+            state.data[state.school][String(state.initialMonth)] = payload.monthData;
           }
         } catch (e) {
           console.warn('Read-only decode failed:', e);
@@ -925,6 +949,10 @@
       const uploadTab = document.getElementById('tab-upload');
       if (uploadTab) uploadTab.classList.add('hidden');
       if (state.page === 'upload') state.page = 'home';
+      const monthSel = document.getElementById('homeMonthSelect');
+      if (monthSel && state.initialMonth) {
+        monthSel.value = String(state.initialMonth);
+      }
     }
 
     function logMsg(msg) {
@@ -1114,10 +1142,11 @@
         return;
       }
 
-      statusBadge.textContent = `مرصود (${agg[meta.classes[0]].weeksCount} أسابيع)`;
+      const vals = Object.values(agg);
+      const weeksCount = vals.length ? vals[0].weeksCount : 1;
+      statusBadge.textContent = `مرصود (${weeksCount} أسابيع)`;
       statusBadge.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-900';
 
-      const vals = Object.values(agg);
       const schoolAvg = +(vals.reduce((a, b) => a + b.total50, 0) / vals.length).toFixed(2);
       const dailyAvg = +(schoolAvg / 5).toFixed(2);
       const totAbs = vals.reduce((a, b) => a + b.absCases, 0);
@@ -1231,11 +1260,10 @@
       `;
     }
 
-    // قراءة دقيقة لملفات الغياب والمخالفات عبر جميع الأوراق والصفوف والأعمدة
     async function parseSheetRowsAccurate(file) {
       const buf = await file.arrayBuffer();
       const wb = XLSX.read(buf, { type: 'array', raw: false, cellDates: false });
-      const allRows = [];
+      const allSheets = [];
 
       wb.SheetNames.forEach(sheetName => {
         const ws = wb.Sheets[sheetName];
@@ -1243,11 +1271,11 @@
         const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
         const keyed = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false });
         if (matrix.length || keyed.length) {
-          allRows.push({ sheetName, matrix, keyed });
+          allSheets.push({ sheetName, matrix, keyed });
         }
       });
 
-      return allRows;
+      return allSheets;
     }
 
     function extractDateColumnsFromMatrix(matrix) {
@@ -1257,7 +1285,7 @@
 
       matrix.forEach(row => {
         if (!Array.isArray(row)) return;
-        row.forEach((cell, idx) => {
+        row.forEach(cell => {
           const parsed = parseHijriMonthDay(cell);
           if (parsed && [3, 4, 5, 6, 7].includes(parsed.month)) {
             if (!fallbackMonth) {
@@ -1268,7 +1296,6 @@
         });
       });
 
-      // البحث عن صف الترويسة الذي يحتوي على أعمدة تواريخ متعددة
       for (let rIdx = 0; rIdx < Math.min(matrix.length, 15); rIdx++) {
         const row = matrix[rIdx];
         if (!Array.isArray(row)) continue;
@@ -1288,6 +1315,17 @@
       return { colDates, fallbackMonth, fallbackDay };
     }
 
+    function sheetHasRecordColumns(keyed, mode) {
+      if (!Array.isArray(keyed) || !keyed.length) return false;
+      const sampleKeys = Object.keys(keyed[0] || {});
+      const hasClassCol = sampleKeys.some(k => k.includes('فصل') || k.includes('شعبة') || k.includes('صف') || k.includes('مرحلة'));
+      if (!hasClassCol) return false;
+      if (mode === 'beh') {
+        return sampleKeys.some(k => k.includes('سلوك') || k.includes('مخالف'));
+      }
+      return sampleKeys.some(k => k.includes('غياب') || k.includes('تاريخ') || k.includes('حالة'));
+    }
+
     async function parseAbsenceFile(file, validClassesSet) {
       const counts = {};
       const recordedMW = new Set();
@@ -1297,16 +1335,52 @@
       const sheets = await parseSheetRowsAccurate(file);
 
       sheets.forEach(({ matrix, keyed }) => {
-        // 1) نمط الجدول المصفوفي (أسماء الفصول في صفوف والتواريخ في أعمدة)
         const { colDates, fallbackMonth, fallbackDay } = extractDateColumnsFromMatrix(matrix);
         const hasDateCols = Object.keys(colDates).length > 0;
+        const isRecordStyle = !hasDateCols && sheetHasRecordColumns(keyed, 'abs');
+
+        if (isRecordStyle) {
+          keyed.forEach(obj => {
+            const keys = Object.keys(obj);
+            if (!keys.length) return;
+            const gradeVal = obj['الصف'] ?? obj['المرحلة'] ?? obj['الصف الدراسي'] ?? '';
+            const classVal = obj['الفصل'] ?? obj['الشعبة'] ?? obj['الفصل الدراسي'] ?? '';
+            const cid = resolveClassId(classVal, gradeVal, validClassesSet);
+            if (!cid) return;
+
+            const dateKey = keys.find(k => k.includes('تاريخ') || k.includes('التاريخ'));
+            const dateInfo = dateKey ? parseHijriMonthDay(obj[dateKey]) : null;
+            const activeDate = dateInfo || (fallbackMonth ? { month: fallbackMonth, day: fallbackDay || 1 } : null);
+            if (!activeDate || ![3, 4, 5, 6, 7].includes(activeDate.month)) return;
+
+            const absKey = keys.find(k =>
+              k.includes('غياب') || k.includes('الغياب') || k.includes('حالة') || k.includes('عدد') || k.includes('أيام')
+            );
+            let val = 0;
+            if (absKey) {
+              const rawAbs = normalizeDigits(String(obj[absKey] || '')).trim();
+              if (isPlaceholderOrEmpty(rawAbs)) return;
+              const parsedNum = parseNumericCaseValue(rawAbs);
+              val = parsedNum > 0 ? parsedNum : (rawAbs.includes('غائب') || rawAbs.includes('غياب') ? 1 : 0);
+            }
+
+            if (val > 0) {
+              const w = dayToWeek(activeDate.day);
+              recordedMW.add(`${activeDate.month}|${w}`);
+              const key = `${activeDate.month}|${w}|${cid}`;
+              counts[key] = (counts[key] || 0) + val;
+              totalAbsSum += val;
+              matchedRows++;
+            }
+          });
+          return;
+        }
 
         matrix.forEach((row, rIdx) => {
           if (!Array.isArray(row) || !row.length) return;
           const rowText = row.map(c => normalizeDigits(String(c || '')).trim());
-          if (rowText.every(x => !x || x === '-- اختر --')) return;
+          if (rowText.every(x => isPlaceholderOrEmpty(x))) return;
 
-          // البحث عن معرف الفصل في أي من الأعمدة الأولى
           let cid = null;
           let classColIdx = -1;
           for (let cIdx = 0; cIdx < Math.min(rowText.length, 6); cIdx++) {
@@ -1336,7 +1410,6 @@
             });
             if (rowHadValue || rIdx >= 3) matchedRows++;
           } else if (fallbackMonth) {
-            // إذا كان هناك عمود إجمالي غياب أو قيمة غياب في الصف
             let rowVal = 0;
             for (let cIdx = classColIdx + 1; cIdx < rowText.length; cIdx++) {
               const n = parseNumericCaseValue(rowText[cIdx]);
@@ -1350,41 +1423,6 @@
             const key = `${fallbackMonth}|${w}|${cid}`;
             counts[key] = (counts[key] || 0) + rowVal;
             totalAbsSum += rowVal;
-            matchedRows++;
-          }
-        });
-
-        // 2) نمط السجلات (صف لكل طالبة أو حالة غياب مع تاريخ وعمود غياب)
-        keyed.forEach(obj => {
-          const keys = Object.keys(obj);
-          if (!keys.length) return;
-          const gradeVal = obj['الصف'] ?? obj['المرحلة'] ?? obj['الصف الدراسي'] ?? '';
-          const classVal = obj['الفصل'] ?? obj['الشعبة'] ?? obj['الفصل الدراسي'] ?? '';
-          const cid = resolveClassId(classVal, gradeVal, validClassesSet);
-          if (!cid) return;
-
-          const dateKey = keys.find(k => k.includes('تاريخ') || k.includes('التاريخ'));
-          const dateInfo = dateKey ? parseHijriMonthDay(obj[dateKey]) : null;
-          const activeDate = dateInfo || (fallbackMonth ? { month: fallbackMonth, day: fallbackDay || 1 } : null);
-          if (!activeDate || ![3, 4, 5, 6, 7].includes(activeDate.month)) return;
-
-          const absKey = keys.find(k =>
-            k.includes('غياب') || k.includes('الغياب') || k.includes('حالة') || k.includes('عدد') || k.includes('أيام')
-          );
-          let val = 0;
-          if (absKey) {
-            const rawAbs = normalizeDigits(String(obj[absKey] || '')).trim();
-            if (!rawAbs || rawAbs === '-- اختر --') return;
-            const parsedNum = parseNumericCaseValue(rawAbs);
-            val = parsedNum > 0 ? parsedNum : (rawAbs.includes('غائب') || rawAbs.includes('غياب') ? 1 : 0);
-          }
-
-          if (val > 0) {
-            const w = dayToWeek(activeDate.day);
-            recordedMW.add(`${activeDate.month}|${w}`);
-            const key = `${activeDate.month}|${w}|${cid}`;
-            counts[key] = (counts[key] || 0) + val;
-            totalAbsSum += val;
             matchedRows++;
           }
         });
@@ -1403,47 +1441,49 @@
 
       sheets.forEach(({ matrix, keyed }) => {
         const { colDates, fallbackMonth, fallbackDay } = extractDateColumnsFromMatrix(matrix);
+        const isRecordStyle = sheetHasRecordColumns(keyed, 'beh');
 
-        keyed.forEach(row => {
-          const keys = Object.keys(row);
-          if (!keys.length) return;
+        if (isRecordStyle) {
+          keyed.forEach(row => {
+            const keys = Object.keys(row);
+            if (!keys.length) return;
 
-          // البحث عن عمود السلوك أو المخالفة
-          const behKey = keys.find(k =>
-            k.includes('سلوك') || k.includes('مخالف') || k.includes('السلوك') || k.includes('المخالفات')
-          );
-          if (!behKey) return;
+            const behKey = keys.find(k =>
+              k.includes('سلوك') || k.includes('مخالف') || k.includes('السلوك') || k.includes('المخالفات')
+            );
+            if (!behKey) return;
 
-          const behTxt = normalizeDigits(String(row[behKey] || '')).trim();
-          if (!behTxt || behTxt === '-- اختر --' || behTxt === '-' || behTxt === 'لا يوجد') return;
+            const behTxt = normalizeDigits(String(row[behKey] || '')).trim();
+            if (isPlaceholderOrEmpty(behTxt) || behTxt === '0' || behTxt.includes('لا يوجد')) return;
 
-          const gradeKey = keys.find(k => k.includes('الصف') || k.includes('المرحلة'));
-          const classKey = keys.find(k => k.includes('الفصل') || k.includes('الشعبة'));
-          const cid = resolveClassId(
-            classKey ? row[classKey] : '',
-            gradeKey ? row[gradeKey] : '',
-            validClassesSet
-          );
-          if (!cid) return;
+            const gradeKey = keys.find(k => k.includes('الصف') || k.includes('المرحلة'));
+            const classKey = keys.find(k => k.includes('الفصل') || k.includes('الشعبة'));
+            const cid = resolveClassId(
+              classKey ? row[classKey] : '',
+              gradeKey ? row[gradeKey] : '',
+              validClassesSet
+            );
+            if (!cid) return;
 
-          const dateKey = keys.find(k => k.includes('تاريخ') || k.includes('التاريخ'));
-          const dInfo = dateKey ? parseHijriMonthDay(row[dateKey]) : null;
-          const activeDate = dInfo || (fallbackMonth ? { month: fallbackMonth, day: fallbackDay || 1 } : null);
-          if (!activeDate || ![3, 4, 5, 6, 7].includes(activeDate.month)) return;
+            const dateKey = keys.find(k => k.includes('تاريخ') || k.includes('التاريخ'));
+            const dInfo = dateKey ? parseHijriMonthDay(row[dateKey]) : null;
+            const activeDate = dInfo || (fallbackMonth ? { month: fallbackMonth, day: fallbackDay || 1 } : null);
+            if (!activeDate || ![3, 4, 5, 6, 7].includes(activeDate.month)) return;
 
-          const numericCount = parseNumericCaseValue(behTxt);
-          const incVal = numericCount > 0 ? numericCount : 1;
+            const numericCount = parseNumericCaseValue(behTxt);
+            const incVal = numericCount > 0 ? numericCount : 1;
 
-          const w = dayToWeek(activeDate.day);
-          recordedMW.add(`${activeDate.month}|${w}`);
-          const key = `${activeDate.month}|${w}|${cid}`;
-          counts[key] = (counts[key] || 0) + incVal;
-          totalBehSum += incVal;
-          matchedRows++;
-        });
+            const w = dayToWeek(activeDate.day);
+            recordedMW.add(`${activeDate.month}|${w}`);
+            const key = `${activeDate.month}|${w}|${cid}`;
+            counts[key] = (counts[key] || 0) + incVal;
+            totalBehSum += incVal;
+            matchedRows++;
+          });
+          return;
+        }
 
-        // دعم الملفات المصفوفية للمخالفات إذا لم تكن بنظام السجلات
-        if (!matchedRows && Object.keys(colDates).length > 0) {
+        if (Object.keys(colDates).length > 0) {
           matrix.forEach(row => {
             if (!Array.isArray(row) || !row.length) return;
             const rowText = row.map(c => normalizeDigits(String(c || '')).trim());
@@ -1463,7 +1503,7 @@
               const cIdx = Number(cIdxStr);
               if (cIdx === classColIdx) return;
               const cellTxt = rowText[cIdx];
-              if (!cellTxt || cellTxt === '-- اختر --' || cellTxt === '0') return;
+              if (isPlaceholderOrEmpty(cellTxt) || cellTxt === '0' || cellTxt.includes('لا يوجد')) return;
               const numVal = parseNumericCaseValue(cellTxt);
               const incVal = numVal > 0 ? numVal : 1;
               const w = dayToWeek(day);
@@ -1805,12 +1845,10 @@
     }
 
     function openShareModal() {
-      const mSel = Number(document.getElementById('homeMonthSelect').value);
-      const mData = state.data[state.school][String(mSel)];
-      const payload = { school: state.school, month: mSel, monthData: mData };
-      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      const mSel = Number(document.getElementById('homeMonthSelect').value) || 6;
+      const shortCode = `${state.school}-m${mSel}`;
       const baseUrl = window.location.href.split('#')[0];
-      const shareUrl = `${baseUrl}#ro=${encodeURIComponent(encoded)}`;
+      const shareUrl = `${baseUrl}#ro=${shortCode}`;
       document.getElementById('shareLinkInput').value = shareUrl;
       document.getElementById('copyFeedback').classList.add('hidden');
       document.getElementById('shareModal').classList.remove('hidden');
